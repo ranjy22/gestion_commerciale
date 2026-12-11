@@ -4,6 +4,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { errorMessage } from '../../services/api';
 import { authApi } from '../../services/endpoints';
 import { label } from '../../utils/format';
+import PasswordInput from '../../components/PasswordInput';
 
 const FIELDS = [
   ['currentPassword', 'Mot de passe actuel'],
@@ -49,7 +50,8 @@ export default function ProfilePage() {
           {FIELDS.map(([k, l]) => (
             <div className="field mb" key={k}>
               <label htmlFor={k}>{l}</label>
-              <input id={k} type="password" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
+              <PasswordInput id={k} autoComplete={k === 'currentPassword' ? 'current-password' : 'new-password'}
+                value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
             </div>
           ))}
           <button className="btn" disabled={!f.currentPassword || f.newPassword.length < 8}>Enregistrer</button>

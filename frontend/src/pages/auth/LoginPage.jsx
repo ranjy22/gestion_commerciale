@@ -2,6 +2,11 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { errorMessage } from '../../services/api';
+import loginBg from '../../assets/login-bg.svg';
+import PasswordInput from '../../components/PasswordInput';
+
+// Opacité de l'image de fond du formulaire (0 = invisible, 1 = image pleine)
+const LOGIN_BG_OPACITY = 0.18;
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -28,7 +33,8 @@ export default function LoginPage() {
 
   return (
     <div className="login-page">
-      <form className="login-card" onSubmit={submit}>
+      <form className="login-card" onSubmit={submit}
+        style={{ '--login-bg': `url(${loginBg})`, '--login-bg-opacity': LOGIN_BG_OPACITY }}>
         <h1>Gestion commerciale</h1>
         <p>Connectez-vous à votre espace</p>
         {error && <div className="alert alert-error">{error}</div>}
@@ -39,7 +45,7 @@ export default function LoginPage() {
         </div>
         <div className="field mb">
           <label htmlFor="p">Mot de passe</label>
-          <input id="p" type="password" autoComplete="current-password" value={form.password}
+          <PasswordInput id="p" autoComplete="current-password" value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value })} />
         </div>
         <button className="btn btn-lg" style={{ width: '100%' }} disabled={busy || !form.username || !form.password}>
