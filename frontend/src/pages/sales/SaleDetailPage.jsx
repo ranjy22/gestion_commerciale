@@ -15,7 +15,7 @@ import PaymentDialog from '../payments/PaymentDialog';
 export default function SaleDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAdmin, can, canCashDesk, user } = useAuth(); // can : COMMANDE_MODIFIER
+  const { isAdmin, canCashDesk, user } = useAuth();
   const toast = useToast();
   const { data: d, loading, error, reload } = useAsync(() => salesApi.get(id), [id]);
   const [dialog, setDialog] = useState(null);
@@ -37,7 +37,8 @@ export default function SaleDetailPage() {
         const isWaiting = s.status === 'EN_ATTENTE';
         const atCashDesk = s.status === 'EN_ATTENTE' || s.status === 'EN_COURS_PAIEMENT';
         const isPaid = s.status === 'PAYEE';
-        const canEdit = (own || isAdmin) && (isDraft || (isWaiting && can('COMMANDE_MODIFIER')));
+        // Modifiable par son vendeur tant que la caisse ne l'a pas prise en charge
+        const canEdit = (own || isAdmin) && (isDraft || isWaiting);
         const canCancel = (isDraft || isWaiting) ? (own || isAdmin || canCashDesk) : (s.status === 'EN_COURS_PAIEMENT' && canCashDesk);
         const canRefund = isPaid && isAdmin;
         const canPrint = canCashDesk;
@@ -87,7 +88,9 @@ export default function SaleDetailPage() {
                   : <>La réservation du stock a expiré : la disponibilité sera revérifiée à l'encaissement.</>}
               </div>
             )}
-            {s.status === 'EN_COURS_PAIEMENT' && <div className="alert alert-info">En cours d'encaissement par {s.cashierName}.</div>}
+            {s.status === 'EN_COURS_PAIEMENT' && (
+              <div className="alert alert-info">En cours d'encaissement par {s.cashierName} : la commande ne peut plus être modifiée.</div>
+            )}
             {s.cancelRequested && isPaid && (
               <div className="alert alert-warn">⚠ Annulation demandée par {d.cancelRequestedBy} le {dateTime(d.cancelRequestedAt)} : « {d.cancelRequestReason} »</div>
             )}

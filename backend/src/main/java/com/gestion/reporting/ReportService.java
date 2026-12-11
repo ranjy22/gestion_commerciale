@@ -73,25 +73,28 @@ public class ReportService {
     }
 
     @Transactional(readOnly = true)
+    /**
+     * Tableau de bord du vendeur : uniquement ses commandes, aucun indicateur financier global.
+     * Commandes du jour, en attente de paiement, payées et annulées aujourd'hui, dernières commandes.
+     */
     public SellerDashboard sellerDashboard() {
         Long sellerId = SecurityUtils.currentUser().getId();
-        LocalDate today = LocalDate.now();
-        DateRange day = DateRange.of(today, today);
-        DateRange month = DateRange.of(today.withDayOfMonth(1), today);
-        String base = "FROM sales WHERE status = 'PAYEE' AND seller_id = ? AND sale_date >= ? AND sale_date < ?";
-        BigDecimal todayRevenue = sum("SELECT COALESCE(SUM(total_amount), 0) " + base, sellerId, day.start(), day.end());
-        long todayCount = count("SELECT COUNT(*) " + base, sellerId, day.start(), day.end());
-        BigDecimal monthRevenue = sum("SELECT COALESCE(SUM(total_amount), 0) " + base, sellerId, month.start(), month.end());
-        long monthCount = count("SELECT COUNT(*) " + base, sellerId, month.start(), month.end());
-        BigDecimal credits = sum("SELECT COALESCE(SUM(total_amount - amount_paid), 0) FROM sales "
-                + "WHERE status = 'PAYEE' AND seller_id = ?", sellerId);
+        DateRange day = DateRange.of(LocalDate.now(), LocalDate.now());
+        long todayOrders = count("SELECT COUNT(*) FROM sales WHERE seller_id = ? AND status <> 'BROUILLON' "
+                + "AND created_at >= ? AND created_at < ?", sellerId, day.start(), day.end());
+        long pending = count("SELECT COUNT(*) FROM sales WHERE seller_id = ? "
+                + "AND status IN ('EN_ATTENTE', 'EN_COURS_PAIEMENT')", sellerId);
+        long paidToday = count("SELECT COUNT(*) FROM sales WHERE seller_id = ? AND status = 'PAYEE' "
+                + "AND paid_at >= ? AND paid_at < ?", sellerId, day.start(), day.end());
+        BigDecimal paidAmount = sum("SELECT COALESCE(SUM(total_amount), 0) FROM sales WHERE seller_id = ? "
+                + "AND status = 'PAYEE' AND paid_at >= ? AND paid_at < ?", sellerId, day.start(), day.end());
+        long cancelledToday = count("SELECT COUNT(*) FROM sales WHERE seller_id = ? "
+                + "AND status IN ('ANNULEE', 'REMBOURSEE') AND cancelled_at >= ? AND cancelled_at < ?",
+                sellerId, day.start(), day.end());
         long drafts = count("SELECT COUNT(*) FROM sales WHERE seller_id = ? AND status = 'BROUILLON'", sellerId);
-        long pending = count("SELECT COUNT(*) FROM sales WHERE seller_id = ? AND status IN ('EN_ATTENTE', 'EN_COURS_PAIEMENT')",
-                sellerId);
-        List<RecentSale> recent = jdbc.query(RECENT_SALES_SQL + " WHERE s.seller_id = ? ORDER BY s.id DESC LIMIT 8",
-                RECENT_SALE, sellerId);
-        return new SellerDashboard(todayRevenue, todayCount, monthRevenue, monthCount, credits, drafts, pending,
-                evolution(DateRange.of(today.minusDays(13), today), sellerId), recent);
+        List<RecentSale> recent = jdbc.query(RECENT_SALES_SQL + " WHERE s.seller_id = ? AND s.status <> 'BROUILLON'"
+                + " ORDER BY s.id DESC LIMIT 10", RECENT_SALE, sellerId);
+        return new SellerDashboard(todayOrders, pending, paidToday, paidAmount, cancelledToday, drafts, recent);
     }
 
     @Transactional(readOnly = true)

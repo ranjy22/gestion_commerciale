@@ -58,7 +58,7 @@ public class SaleController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "Modifie une commande en brouillon (ou transmise, avec la permission COMMANDE_MODIFIER)")
+    @Operation(summary = "Modifie sa commande tant qu'elle n'est pas prise en charge à la caisse")
     public SaleDetailResponse update(@PathVariable Long id, @Valid @RequestBody OrderRequest request) {
         return saleService.updateOrder(id, request);
     }

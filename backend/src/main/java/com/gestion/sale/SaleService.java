@@ -91,19 +91,21 @@ public class SaleService {
     }
 
     /**
-     * Modification : brouillon (vendeur), ou commande transmise non prise en charge
-     * avec la permission COMMANDE_MODIFIER. La réservation est recalculée.
+     * Modification par le vendeur de sa propre commande tant qu'elle n'a pas été prise en charge
+     * à la caisse (brouillon ou en attente). Le verrou de ligne garantit qu'une modification et une
+     * prise en charge simultanées ne peuvent pas se chevaucher. La réservation est recalculée.
      */
     @Transactional
     public SaleDetailResponse updateOrder(Long id, OrderRequest req) {
         UserPrincipal user = SecurityUtils.currentUser();
         Sale sale = lock(id);
         requireOwnerOrAdmin(sale, user, "Vous ne pouvez modifier que vos propres commandes");
-        if (sale.getStatus() == SaleStatus.EN_ATTENTE) {
-            SecurityUtils.requirePermission(PermissionCodes.COMMANDE_MODIFIER,
-                    "Cette commande a déjà été transmise à la caisse : modification non autorisée");
-        } else if (sale.getStatus() != SaleStatus.BROUILLON) {
-            throw new BusinessException("Seule une commande en brouillon ou en attente peut être modifiée");
+        if (sale.getStatus() == SaleStatus.EN_COURS_PAIEMENT) {
+            throw new BusinessException(HttpStatus.CONFLICT,
+                    "La commande est en cours d'encaissement : elle ne peut plus être modifiée");
+        }
+        if (sale.getStatus() != SaleStatus.BROUILLON && sale.getStatus() != SaleStatus.EN_ATTENTE) {
+            throw new BusinessException("Une commande payée ou annulée ne peut plus être modifiée");
         }
         Set<Long> ids = new HashSet<>(req.items().stream().map(SaleItemRequest::productId).toList());
         sale.getItems().forEach(i -> ids.add(i.getProduct().getId()));

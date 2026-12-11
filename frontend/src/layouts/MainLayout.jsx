@@ -22,13 +22,13 @@ const ADMIN_MENU = [
   ['/audit', '☰', "Journal d'activité"],
 ];
 
-/** Le vendeur prend les commandes : il ne manipule pas la caisse. */
+/** Le vendeur prend les commandes : interface réduite à l'essentiel, sans caisse ni administration. */
 const SELLER_MENU = [
   ['/', '▦', 'Tableau de bord'],
   ['/sales/new', '＋', 'Nouvelle commande'],
-  ['/products', '▤', 'Produits'],
-  ['/customers', '☺', 'Clients'],
-  ['/sales', '⇧', 'Mes commandes'],
+  ['/sales', '☰', 'Mes commandes'],
+  ['/products', '▤', 'Catalogue des produits'],
+  ['/profile', '☺', 'Mon profil'],
 ];
 
 /** Icône de déconnexion : porte ouverte et flèche de sortie. */
@@ -65,7 +65,8 @@ export default function MainLayout() {
           <div className="who">{user.fullName}</div>
           <div>{label(user.role)}</div>
           <div className="flex mt">
-            <NavLink to="/profile" style={{ color: '#fff' }}>Mon compte</NavLink>
+            {/* le vendeur a « Mon profil » dans son menu */}
+            {isAdmin && <NavLink to="/profile" style={{ color: '#fff' }}>Mon compte</NavLink>}
             <span className="spacer" />
             <button type="button" className="icon-btn logout-btn" aria-label="Déconnexion" title="Déconnexion"
               onClick={async () => { await logout(); navigate('/login'); }}>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAsync } from '../../hooks/useAsync';
@@ -112,29 +112,36 @@ function AdminDashboard() {
   );
 }
 
+/** Tableau de bord du vendeur : ses commandes uniquement, actualisé automatiquement. */
 function SellerDashboard() {
   const { user } = useAuth();
-  const { data: d, loading, error } = useAsync(() => reportsApi.sellerDashboard(), []);
+  const { data: d, loading, error, reload } = useAsync(() => reportsApi.sellerDashboard(), []);
+  useEffect(() => {
+    const t = setInterval(reload, 15000); // les statuts « Payée » apparaissent sans recharger la page
+    return () => clearInterval(t);
+  }, [reload]);
   return (
     <>
       <div className="page-header">
         <h1>Bonjour {user.fullName}</h1>
-        <Link className="btn btn-lg" to="/sales/new">＋ Nouvelle commande</Link>
+        <Link className="btn btn-success btn-lg" to="/sales/new">＋ Nouvelle commande</Link>
       </div>
-      <Loader loading={loading} error={error}>
+      <Loader loading={loading && !d} error={error}>
         {d && (
           <>
             <div className="grid grid-4">
-              <Stat label="Mes ventes payées aujourd'hui" value={money(d.todayRevenue)} sub={`${d.todayCount} vente(s)`} />
-              <Stat label="Mes ventes payées ce mois" value={money(d.monthRevenue)} sub={`${d.monthCount} vente(s)`} />
-              <Stat label="Commandes en attente à la caisse" value={d.pendingOrders} to="/sales?status=EN_ATTENTE" />
-              <Stat label="Brouillons à transmettre" value={d.draftOrders} to="/sales?status=BROUILLON" />
+              <Stat label="Commandes aujourd'hui" value={d.todayOrders} to="/sales" />
+              <Stat label="En attente de paiement" value={d.pendingOrders} to="/sales?status=EN_ATTENTE" />
+              <Stat label="Payées aujourd'hui" value={d.paidToday} sub={money(d.paidTodayAmount)} to="/sales?status=PAYEE" />
+              <Stat label="Annulées aujourd'hui" value={d.cancelledToday} to="/sales?status=ANNULEE" />
             </div>
-            <div className="card mt">
-              <h2>Mes ventes des 14 derniers jours</h2>
-              <DailyBarChart points={d.salesEvolution} height={200} />
-            </div>
-            <div className="mt"><RecentSales sales={d.recentSales} title="Mes dernières ventes" /></div>
+            {d.draftOrders > 0 && (
+              <div className="alert alert-warn mt">
+                {d.draftOrders} ancienne(s) commande(s) en brouillon, non transmise(s) à la caisse —{' '}
+                <Link to="/sales?status=BROUILLON">les voir</Link>
+              </div>
+            )}
+            <div className="mt"><RecentSales sales={d.recentSales} title="Dernières commandes" compact /></div>
           </>
         )}
       </Loader>
@@ -142,19 +149,19 @@ function SellerDashboard() {
   );
 }
 
-function RecentSales({ sales, title = 'Dernières ventes' }) {
+function RecentSales({ sales, title = 'Dernières ventes', compact }) {
   return (
     <div className="card">
       <h2>{title}</h2>
-      {sales.length === 0 ? <div className="empty">Aucune vente</div> : (
+      {sales.length === 0 ? <div className="empty">Aucune commande</div> : (
         <table>
-          <thead><tr><th>Référence</th><th>Date</th><th>Client</th><th className="num">Total</th><th>Paiement</th></tr></thead>
+          <thead><tr><th>Référence</th><th>Date</th>{!compact && <th>Client</th>}<th className="num">Montant</th><th>Statut</th></tr></thead>
           <tbody>
             {sales.map((s) => (
               <tr key={s.id}>
                 <td><Link to={`/sales/${s.id}`}>{s.reference}</Link></td>
                 <td>{dateTime(s.saleDate)}</td>
-                <td>{s.customerName || <span className="muted">Client comptant</span>}</td>
+                {!compact && <td>{s.customerName || <span className="muted">Client comptant</span>}</td>}
                 <td className="num">{money(s.totalAmount)}</td>
                 <td><Badge value={s.status} />{s.status === 'PAYEE' && s.paymentStatus !== 'PAYEE' && <> <Badge value={s.paymentStatus} /></>}</td>
               </tr>

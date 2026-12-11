@@ -15,7 +15,7 @@ import PasswordInput from '../../components/PasswordInput';
 const DEFAULT_PERMS = { VENDEUR: ['CLIENT_CREER'], ADMIN: [] };
 /** Permissions configurables du vendeur (prise de commandes uniquement). */
 const CONFIGURABLE = {
-  VENDEUR: ['VENTE_REMISE', 'VENTE_MODIFIER_PRIX', 'COMMANDE_MODIFIER', 'CLIENT_CREER', 'CLIENT_MODIFIER'],
+  VENDEUR: ['VENTE_REMISE', 'VENTE_MODIFIER_PRIX', 'CLIENT_CREER', 'CLIENT_MODIFIER'],
 };
 
 export default function UsersPage() {
@@ -130,7 +130,8 @@ function UserForm({ user, permissions, onClose, onSaved }) {
       {CONFIGURABLE[f.role] ? (
         <div className="mt">
           <h3>Permissions du vendeur</h3>
-          <div className="alert alert-info">Le vendeur prend les commandes et les transmet à la caisse ; il ne confirme jamais de paiement.</div>
+          <div className="alert alert-info">Le vendeur prend les commandes et les transmet à la caisse. Il peut modifier
+            sa commande tant que la caisse ne l'a pas prise en charge ; il ne confirme jamais de paiement et n'imprime pas de ticket.</div>
           {permissions.filter((p) => CONFIGURABLE[f.role].includes(p.code)).map((p) => (
             <label key={p.code} className="checkbox" style={{ marginBottom: 6 }}>
               <input type="checkbox" checked={f.permissions.includes(p.code)} onChange={() => togglePerm(p.code)} />

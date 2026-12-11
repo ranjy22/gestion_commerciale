@@ -10,7 +10,6 @@ public final class PermissionCodes {
 
     public static final String VENTE_REMISE = "VENTE_REMISE";
     public static final String VENTE_MODIFIER_PRIX = "VENTE_MODIFIER_PRIX";
-    public static final String COMMANDE_MODIFIER = "COMMANDE_MODIFIER";
     public static final String CLIENT_CREER = "CLIENT_CREER";
     public static final String CLIENT_MODIFIER = "CLIENT_MODIFIER";
 

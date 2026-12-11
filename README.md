@@ -58,10 +58,11 @@ Les migrations **Flyway** s'exécutent automatiquement au démarrage du backend 
 | V1 | `V1__schema_initial.sql` | Les 18 tables (users, roles, permissions, user_roles, user_permissions, login_history, company_settings, document_sequences, categories, products, customers, suppliers, payment_methods, purchases, purchase_items, sales, sale_items, stock_movements, payments, invoices, audit_logs), les contraintes et les index |
 | V2 | `V2__donnees_initiales.sql` | Rôles, permissions du vendeur, modes de paiement (Espèces, MVola, Orange Money, Airtel Money, virement, chèque), paramètres de l'entreprise, compte administrateur |
 | V3 | `V3__circuit_commande_caisse.sql` | Statuts des commandes, encaisseur et horodatages sur les ventes, réservation de stock (`products.reserved_quantity`), durée de réservation ; reprise des ventes existantes (`VALIDEE` → `PAYEE`) |
+| V5 | `V5__modification_commande_avant_paiement.sql` | Le vendeur modifie sa commande sans permission spéciale tant qu'elle n'est pas prise en charge (suppression de `COMMANDE_MODIFIER`) |
 | V4 | `V4__repartition_vendeur_administrateur.sql` | Suppression des permissions qui donnaient au vendeur accès à l'argent ou aux tickets (encaisser, imprimer, crédit, annuler ses ventes) |
 
 Hibernate est en `ddl-auto: validate` : il vérifie le schéma au démarrage mais ne le modifie jamais.
-**Pour faire évoluer la base**, ajoutez un nouveau fichier `V5__description.sql`, sans jamais modifier une migration déjà appliquée.
+**Pour faire évoluer la base**, ajoutez un nouveau fichier `V6__description.sql`, sans jamais modifier une migration déjà appliquée.
 
 L'historique des migrations appliquées se consulte dans la table `flyway_schema_history`.
 
@@ -148,7 +149,13 @@ npm run build      # version de production dans frontend/dist
 | Suivre ses commandes, annuler celles non payées | Produits, catégories, stocks, inventaires, achats, fournisseurs |
 | Demander l'annulation d'une vente payée | Utilisateurs, paramètres, rapports, journal d'activité |
 
-**Permissions configurables du vendeur** (écran *Utilisateurs*), toutes liées à la prise de commande : remises, modification du prix, modification d'une commande transmise, création et modification de clients. Le vendeur ne touche jamais à l'argent : pour une vente payée, il envoie une *demande d'annulation* que l'administrateur accepte (remboursement) ou refuse.
+**Interface du vendeur** (menu : Tableau de bord, Nouvelle commande, Mes commandes, Catalogue des produits, Mon profil) :
+tableau de bord limité à ses commandes (du jour, en attente, payées, annulées, dernières commandes) ; prise de commande avec
+recherche, filtre par catégorie, disponibilité, boutons + / −, récapitulatif et bouton unique « Enregistrer la commande »
+(référence générée, transmission automatique à la caisse) ; il peut modifier ou annuler sa commande tant que la caisse ne l'a
+pas prise en charge, puis plus du tout.
+
+**Permissions configurables du vendeur** (écran *Utilisateurs*), toutes liées à la prise de commande : remises, modification du prix, création et modification de clients. Le vendeur ne touche jamais à l'argent : pour une vente payée, il envoie une *demande d'annulation* que l'administrateur accepte (remboursement) ou refuse.
 
 ---
 

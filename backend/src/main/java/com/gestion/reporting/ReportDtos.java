@@ -37,9 +37,8 @@ public final class ReportDtos {
                                  List<StockAlert> stockAlerts, List<RecentSale> recentSales) {
     }
 
-    public record SellerDashboard(BigDecimal todayRevenue, long todayCount, BigDecimal monthRevenue, long monthCount,
-                                  BigDecimal openCredits, long draftOrders, long pendingOrders,
-                                  List<DailyPoint> salesEvolution, List<RecentSale> recentSales) {
+    public record SellerDashboard(long todayOrders, long pendingOrders, long paidToday, BigDecimal paidTodayAmount,
+                                  long cancelledToday, long draftOrders, List<RecentSale> recentSales) {
     }
 
     public record SalesReport(LocalDate from, LocalDate to, BigDecimal revenue, BigDecimal cost, BigDecimal margin,
