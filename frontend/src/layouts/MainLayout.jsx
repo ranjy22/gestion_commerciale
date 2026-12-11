@@ -31,6 +31,18 @@ const SELLER_MENU = [
   ['/sales', '⇧', 'Mes commandes'],
 ];
 
+/** Icône de déconnexion : porte ouverte et flèche de sortie. */
+function LogoutIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="M16 17l5-5-5-5" />
+      <path d="M21 12H9" />
+    </svg>
+  );
+}
+
 const SPACE = { ADMIN: 'Espace administrateur et caisse', VENDEUR: 'Espace vendeur' };
 
 export default function MainLayout() {
@@ -55,8 +67,9 @@ export default function MainLayout() {
           <div className="flex mt">
             <NavLink to="/profile" style={{ color: '#fff' }}>Mon compte</NavLink>
             <span className="spacer" />
-            <button className="btn btn-secondary btn-sm" onClick={async () => { await logout(); navigate('/login'); }}>
-              Déconnexion
+            <button type="button" className="icon-btn logout-btn" aria-label="Déconnexion" title="Déconnexion"
+              onClick={async () => { await logout(); navigate('/login'); }}>
+              <LogoutIcon />
             </button>
           </div>
         </div>
