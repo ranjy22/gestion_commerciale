@@ -58,9 +58,10 @@ Les migrations **Flyway** s'exécutent automatiquement au démarrage du backend 
 | V1 | `V1__schema_initial.sql` | Les 18 tables (users, roles, permissions, user_roles, user_permissions, login_history, company_settings, document_sequences, categories, products, customers, suppliers, payment_methods, purchases, purchase_items, sales, sale_items, stock_movements, payments, invoices, audit_logs), les contraintes et les index |
 | V2 | `V2__donnees_initiales.sql` | Rôles, permissions du vendeur, modes de paiement (Espèces, MVola, Orange Money, Airtel Money, virement, chèque), paramètres de l'entreprise, compte administrateur |
 | V3 | `V3__circuit_commande_caisse.sql` | Statuts des commandes, encaisseur et horodatages sur les ventes, réservation de stock (`products.reserved_quantity`), durée de réservation ; reprise des ventes existantes (`VALIDEE` → `PAYEE`) |
+| V4 | `V4__repartition_vendeur_administrateur.sql` | Suppression des permissions qui donnaient au vendeur accès à l'argent ou aux tickets (encaisser, imprimer, crédit, annuler ses ventes) |
 
 Hibernate est en `ddl-auto: validate` : il vérifie le schéma au démarrage mais ne le modifie jamais.
-**Pour faire évoluer la base**, ajoutez un nouveau fichier `V4__description.sql`, sans jamais modifier une migration déjà appliquée.
+**Pour faire évoluer la base**, ajoutez un nouveau fichier `V5__description.sql`, sans jamais modifier une migration déjà appliquée.
 
 L'historique des migrations appliquées se consulte dans la table `flyway_schema_history`.
 
@@ -137,8 +138,17 @@ npm run build      # version de production dans frontend/dist
 
 **Ventes simultanées.** `SaleService.create` est `@Transactional` et verrouille les produits avec `SELECT … FOR UPDATE`, dans l'ordre des identifiants pour éviter les interblocages. Si deux vendeurs vendent le dernier article en même temps, la seconde transaction attend la fin de la première, relit le stock et échoue avec « Stock insuffisant ». La contrainte `CHECK (quantity >= 0)` sert de garde-fou ultime.
 
-**Permissions configurables du vendeur** (écran *Utilisateurs*) : remises, ventes à crédit, modification de prix, annulation directe, encaissement, impression, création et modification de clients.
-Sans la permission d'annulation, le vendeur envoie une *demande d'annulation* que l'administrateur accepte ou refuse.
+**Répartition des tâches.**
+
+| Vendeur | Administrateur |
+|---|---|
+| Consulter le catalogue et la disponibilité | Tout ce que fait le vendeur |
+| Composer la commande, calculer le total | Caisse : prise en charge, encaissement, monnaie, tickets et reçus |
+| Transmettre la commande à la caisse | Remboursements, avoirs, encaissement des soldes à crédit |
+| Suivre ses commandes, annuler celles non payées | Produits, catégories, stocks, inventaires, achats, fournisseurs |
+| Demander l'annulation d'une vente payée | Utilisateurs, paramètres, rapports, journal d'activité |
+
+**Permissions configurables du vendeur** (écran *Utilisateurs*), toutes liées à la prise de commande : remises, modification du prix, modification d'une commande transmise, création et modification de clients. Le vendeur ne touche jamais à l'argent : pour une vente payée, il envoie une *demande d'annulation* que l'administrateur accepte (remboursement) ou refuse.
 
 ---
 

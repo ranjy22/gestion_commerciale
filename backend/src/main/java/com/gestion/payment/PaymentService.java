@@ -18,7 +18,6 @@ import com.gestion.sale.SaleStatus;
 import com.gestion.security.SecurityUtils;
 import com.gestion.security.UserPrincipal;
 import com.gestion.settings.SettingsService;
-import com.gestion.user.PermissionCodes;
 import com.gestion.user.UserRepository;
 import jakarta.persistence.criteria.Predicate;
 import lombok.RequiredArgsConstructor;
@@ -202,13 +201,10 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public ReceiptResponse receipt(Long id) {
         UserPrincipal user = SecurityUtils.currentUser();
-        SecurityUtils.requirePermission(PermissionCodes.FACTURE_IMPRIMER, "Vous n'êtes pas autorisé à imprimer");
-        Payment p = paymentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Paiement", id));
-        boolean own = p.getCreatedBy().getId().equals(user.getId())
-                || (p.getSale() != null && p.getSale().getSeller().getId().equals(user.getId()));
-        if (!user.canUseCashDesk() && !own) {
-            throw new ForbiddenOperationException("Vous ne pouvez consulter que vos propres opérations");
+        if (!user.canUseCashDesk()) {
+            throw new ForbiddenOperationException("L'impression des reçus est réservée à l'administrateur (caisse)");
         }
+        Payment p = paymentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Paiement", id));
         String ref = null;
         BigDecimal total = null, paid = null, balance = null;
         if (p.getSale() != null) {

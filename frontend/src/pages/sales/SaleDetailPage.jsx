@@ -15,7 +15,7 @@ import PaymentDialog from '../payments/PaymentDialog';
 export default function SaleDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isAdmin, can, canCashDesk, user } = useAuth();
+  const { isAdmin, can, canCashDesk, user } = useAuth(); // can : COMMANDE_MODIFIER
   const toast = useToast();
   const { data: d, loading, error, reload } = useAsync(() => salesApi.get(id), [id]);
   const [dialog, setDialog] = useState(null);
@@ -39,8 +39,8 @@ export default function SaleDetailPage() {
         const isPaid = s.status === 'PAYEE';
         const canEdit = (own || isAdmin) && (isDraft || (isWaiting && can('COMMANDE_MODIFIER')));
         const canCancel = (isDraft || isWaiting) ? (own || isAdmin || canCashDesk) : (s.status === 'EN_COURS_PAIEMENT' && canCashDesk);
-        const canRefund = isPaid && (isAdmin || (own && can('VENTE_ANNULER')));
-        const canPrint = canCashDesk || can('FACTURE_IMPRIMER');
+        const canRefund = isPaid && isAdmin;
+        const canPrint = canCashDesk;
         return (
           <>
             <div className="page-header">

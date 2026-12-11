@@ -126,7 +126,6 @@ export default function CashierPage() {
 }
 
 function Checkout({ detail, onDone, onClose }) {
-  const { can } = useAuth();
   const toast = useToast();
   const s = detail.sale;
   const total = Number(s.totalAmount);
@@ -170,7 +169,7 @@ function Checkout({ detail, onDone, onClose }) {
   };
 
   const canConfirm = !busy && methodId && paid >= 0 && paid <= total
-    && (!credit || (can('VENTE_CREDIT') && customer))
+    && (!credit || customer)
     && (!isCash || received === '' || Number(received) >= paid);
 
   return (
@@ -219,9 +218,9 @@ function Checkout({ detail, onDone, onClose }) {
             <input id="trx" value={transactionRef} onChange={(e) => setTransactionRef(e.target.value)} /></div>
         )}
         <div className="field"><label htmlFor="amt">Montant encaissé</label>
-          <input id="amt" type="number" min="0" max={total} value={amount} disabled={!can('VENTE_CREDIT')}
+          <input id="amt" type="number" min="0" max={total} value={amount}
             onChange={(e) => setAmount(e.target.value)} />
-          {!can('VENTE_CREDIT') && <small className="muted">Le montant total doit être encaissé</small>}</div>
+          <small className="muted">Un montant inférieur au total crée une vente à crédit (client obligatoire).</small></div>
       </div>
 
       {change != null && (

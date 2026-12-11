@@ -13,7 +13,7 @@ import ReasonDialog from '../../components/ReasonDialog';
 import PrintTicketModal from '../../components/PrintTicketModal';
 
 export default function PaymentsPage() {
-  const { isAdmin, can } = useAuth();
+  const { isAdmin } = useAuth();
   const toast = useToast();
   const [f, setF] = useState({ direction: '', status: '', methodId: '', from: firstOfMonth(), to: today(), page: 0 });
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
@@ -74,7 +74,7 @@ export default function PaymentsPage() {
                     <td className="num">{money(p.amount)}</td>
                     <td><Badge value={p.status} />{p.cancelReason && <div className="muted">{p.cancelReason}</div>}</td>
                     <td className="actions">
-                      {can('FACTURE_IMPRIMER') && <button className="btn btn-secondary btn-sm" onClick={() => setReceipt(p.id)}>🖨 Reçu</button>}{' '}
+                      {isAdmin && <button className="btn btn-secondary btn-sm" onClick={() => setReceipt(p.id)}>🖨 Reçu</button>}{' '}
                       {isAdmin && p.status === 'VALIDE' && !p.notes?.startsWith('Remboursement') && (
                         <button className="btn btn-secondary btn-sm" onClick={() => setCancelling(p)}>Annuler</button>)}
                     </td>

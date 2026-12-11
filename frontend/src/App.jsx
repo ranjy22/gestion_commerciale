@@ -37,10 +37,11 @@ export default function App() {
           <Route path="sales/new" element={<NewSalePage />} />
           <Route path="sales/:id/edit" element={<NewSalePage />} />
           <Route path="sales/:id" element={<SaleDetailPage />} />
-          <Route path="payments" element={<PaymentsPage />} />
-          <Route path="invoices" element={<InvoicesPage />} />
+          {/* Tout ce qui n'est pas la prise de commande est réservé à l'administrateur (caisse comprise) */}
           <Route element={<RequireCashDesk />}>
             <Route path="caisse" element={<CashierPage />} />
+            <Route path="payments" element={<PaymentsPage />} />
+            <Route path="invoices" element={<InvoicesPage />} />
           </Route>
           <Route element={<RequireAdmin />}>
             <Route path="categories" element={<CategoriesPage />} />

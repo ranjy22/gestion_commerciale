@@ -223,8 +223,7 @@ public class SaleService {
             throw new BusinessException("Le total des paiements dépasse le montant de la commande");
         }
         if (paymentsTotal.compareTo(sale.getTotalAmount()) < 0) {
-            SecurityUtils.requirePermission(PermissionCodes.VENTE_CREDIT,
-                    "Paiement incomplet : le montant total doit être encaissé (vente à crédit non autorisée)");
+            // vente à crédit / paiement partiel : décidé à la caisse par l'administrateur
             if (sale.getCustomer() == null) {
                 throw new BusinessException("Sélectionnez un client pour une vente à crédit ou un paiement partiel");
             }
@@ -311,20 +310,19 @@ public class SaleService {
 
     /**
      * Remboursement d'une vente payée (elle n'est jamais supprimée) : retour en stock,
-     * remboursement des encaissements, facture annulée et avoir émis. Administrateur, ou vendeur
-     * autorisé (VENTE_ANNULER) sur ses propres ventes.
+     * remboursement des encaissements, facture annulée et avoir émis. Réservé à l'administrateur :
+     * le vendeur, qui ne manipule pas l'argent, envoie une demande d'annulation.
      */
     @Transactional
     public SaleDetailResponse refund(Long id, String reason) {
         UserPrincipal user = SecurityUtils.currentUser();
+        if (!user.isAdmin()) {
+            throw new ForbiddenOperationException(
+                    "Remboursement réservé à l'administrateur : envoyez une demande d'annulation");
+        }
         Sale sale = lock(id);
         if (sale.getStatus() != SaleStatus.PAYEE) {
             throw new BusinessException("Seule une vente payée peut être remboursée");
-        }
-        if (!user.isAdmin()) {
-            requireOwnerOrAdmin(sale, user, "Vous ne pouvez rembourser que vos propres ventes");
-            SecurityUtils.requirePermission(PermissionCodes.VENTE_ANNULER,
-                    "Remboursement non autorisé : envoyez une demande d'annulation à l'administrateur");
         }
         Map<Long, Product> products = lockProducts(itemProductIds(sale));
         for (SaleItem item : sale.getItems()) {

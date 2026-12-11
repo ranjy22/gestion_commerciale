@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
+/** Paiements, reçus et modes de paiement : réservés à l'administrateur, qui tient la caisse. */
 @RestController
+@PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
 @Tag(name = "Paiements")
 public class PaymentController {
@@ -39,7 +41,7 @@ public class PaymentController {
                 from, to, page, size);
     }
 
-    /** Encaissement d'un solde client (permission CAISSE_ENCAISSER pour le vendeur). */
+    /** Encaissement ultérieur du solde d'une vente à crédit. */
     @PostMapping("/api/payments/sales/{saleId}")
     @ResponseStatus(HttpStatus.CREATED)
     public PaymentResponse collectForSale(@PathVariable Long saleId, @Valid @RequestBody PaymentRequest request) {

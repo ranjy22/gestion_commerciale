@@ -15,7 +15,7 @@ import PasswordInput from '../../components/PasswordInput';
 const DEFAULT_PERMS = { VENDEUR: ['CLIENT_CREER'], ADMIN: [] };
 /** Permissions configurables du vendeur (prise de commandes uniquement). */
 const CONFIGURABLE = {
-  VENDEUR: ['VENTE_REMISE', 'VENTE_MODIFIER_PRIX', 'COMMANDE_MODIFIER', 'VENTE_ANNULER', 'CLIENT_CREER', 'CLIENT_MODIFIER'],
+  VENDEUR: ['VENTE_REMISE', 'VENTE_MODIFIER_PRIX', 'COMMANDE_MODIFIER', 'CLIENT_CREER', 'CLIENT_MODIFIER'],
 };
 
 export default function UsersPage() {

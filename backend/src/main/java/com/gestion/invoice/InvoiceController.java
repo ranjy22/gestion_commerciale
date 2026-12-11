@@ -11,8 +11,10 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 
+/** Factures, avoirs et tickets : gérés et imprimés par l'administrateur (caisse). */
 @RestController
 @RequestMapping("/api/invoices")
+@org.springframework.security.access.prepost.PreAuthorize("hasRole('ADMIN')")
 @RequiredArgsConstructor
 @Tag(name = "Factures")
 public class InvoiceController {

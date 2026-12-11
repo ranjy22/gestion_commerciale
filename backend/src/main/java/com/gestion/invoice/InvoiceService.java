@@ -18,7 +18,6 @@ import com.gestion.sale.SaleItem;
 import com.gestion.security.SecurityUtils;
 import com.gestion.security.UserPrincipal;
 import com.gestion.settings.SettingsService;
-import com.gestion.user.PermissionCodes;
 import com.gestion.user.UserRepository;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
@@ -115,7 +114,6 @@ public class InvoiceService {
 
     @Transactional(readOnly = true)
     public TicketResponse ticket(Long id) {
-        SecurityUtils.requirePermission(PermissionCodes.FACTURE_IMPRIMER, "Vous n'êtes pas autorisé à imprimer les factures");
         Invoice inv = getAccessible(id);
         Sale sale = inv.getSale();
         List<TicketLine> lines = new ArrayList<>();
@@ -144,7 +142,6 @@ public class InvoiceService {
     /** Appelé après chaque impression : compteur (mention DUPLICATA) + journalisation. */
     @Transactional
     public InvoiceResponse markPrinted(Long id) {
-        SecurityUtils.requirePermission(PermissionCodes.FACTURE_IMPRIMER, "Vous n'êtes pas autorisé à imprimer les factures");
         Invoice inv = getAccessible(id);
         inv.setPrintCount(inv.getPrintCount() + 1);
         inv.setLastPrintedAt(LocalDateTime.now());

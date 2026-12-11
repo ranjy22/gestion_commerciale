@@ -10,7 +10,7 @@ import Badge from '../../components/Badge';
 import PrintTicketModal from '../../components/PrintTicketModal';
 
 export default function InvoicesPage() {
-  const { isAdmin, can, canCashDesk } = useAuth();
+  const { isAdmin, canCashDesk } = useAuth();
   const [f, setF] = useState({ search: '', type: '', status: '', from: '', to: '', page: 0 });
   const search = useDebounce(f.search);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
@@ -51,7 +51,7 @@ export default function InvoicesPage() {
                   <td className="num">{i.type === 'FACTURE' && i.status === 'EMISE' && Number(i.balance) > 0 ? money(i.balance) : '—'}</td>
                   <td><Badge value={i.status} /></td>
                   <td className="num">{i.printCount}</td>
-                  <td className="actions">{can('FACTURE_IMPRIMER') && (
+                  <td className="actions">{canCashDesk && (
                     <button className="btn btn-secondary btn-sm" onClick={() => setTicket(i.id)}>🖨 Ticket</button>)}</td>
                 </tr>
               ))}
