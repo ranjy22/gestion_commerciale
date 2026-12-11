@@ -11,14 +11,12 @@ import Badge from '../../components/Badge';
 import Pagination from '../../components/Pagination';
 import PasswordInput from '../../components/PasswordInput';
 
-/** Permissions par défaut selon le rôle (le caissier a implicitement celles de la caisse). */
-const DEFAULT_PERMS = { VENDEUR: ['CLIENT_CREER'], CAISSIER: [], ADMIN: [] };
-/** Permissions configurables proposées pour chaque rôle. */
+/** Permissions par défaut selon le rôle (l'administrateur, qui tient la caisse, a tous les droits). */
+const DEFAULT_PERMS = { VENDEUR: ['CLIENT_CREER'], ADMIN: [] };
+/** Permissions configurables du vendeur (prise de commandes uniquement). */
 const CONFIGURABLE = {
   VENDEUR: ['VENTE_REMISE', 'VENTE_MODIFIER_PRIX', 'COMMANDE_MODIFIER', 'VENTE_ANNULER', 'CLIENT_CREER', 'CLIENT_MODIFIER'],
-  CAISSIER: ['VENTE_CREDIT', 'VENTE_REMISE', 'VENTE_MODIFIER_PRIX', 'CLIENT_MODIFIER'],
 };
-const CASHIER_IMPLICIT = 'encaisser, imprimer les tickets, créer des clients';
 
 export default function UsersPage() {
   const { user: me } = useAuth();
@@ -38,9 +36,6 @@ export default function UsersPage() {
       <div className="page-header">
         <h1>Utilisateurs</h1>
         <div className="actions">
-          <button className="btn btn-secondary" onClick={() => setEditing({ username: '', password: '', fullName: '', email: '', phone: '', role: 'CAISSIER', permissions: DEFAULT_PERMS.CAISSIER })}>
-            ＋ Nouveau caissier
-          </button>
           <button className="btn" onClick={() => setEditing({ username: '', password: '', fullName: '', email: '', phone: '', role: 'VENDEUR', permissions: DEFAULT_PERMS.VENDEUR })}>
             ＋ Nouveau vendeur
           </button>
@@ -63,7 +58,6 @@ export default function UsersPage() {
                     <td><Badge kind={u.role === 'ADMIN' ? 'info' : 'neutral'} text={label(u.role)} /></td>
                     <td style={{ maxWidth: 300 }}>{u.role === 'ADMIN' ? <span className="muted">Toutes</span> : (
                       <>
-                        {u.role === 'CAISSIER' && <div className="muted">Caisse ({CASHIER_IMPLICIT})</div>}
                         {u.permissions.map((p) => perms.data?.find((x) => x.code === p)?.libelle || p).join(', ')
                           || (u.role === 'VENDEUR' && <span className="muted">Aucune</span>)}
                       </>
@@ -128,18 +122,15 @@ function UserForm({ user, permissions, onClose, onSaved }) {
         <div className="field"><label htmlFor="u-rl">Rôle</label>
           <select id="u-rl" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value, permissions: DEFAULT_PERMS[e.target.value] })}>
             <option value="VENDEUR">Vendeur (prise de commandes)</option>
-            <option value="CAISSIER">Caissier (encaissement)</option>
-            <option value="ADMIN">Administrateur</option>
+            <option value="ADMIN">Administrateur (gestion et caisse)</option>
           </select></div>
         <div className="field"><label htmlFor="u-em">Email</label><input id="u-em" value={f.email || ''} onChange={set('email')} /></div>
         <div className="field"><label htmlFor="u-ph">Téléphone</label><input id="u-ph" value={f.phone || ''} onChange={set('phone')} /></div>
       </div>
       {CONFIGURABLE[f.role] ? (
         <div className="mt">
-          <h3>Permissions {f.role === 'CAISSIER' ? 'du caissier' : 'du vendeur'}</h3>
-          {f.role === 'CAISSIER'
-            ? <div className="alert alert-info">Le caissier peut toujours : {CASHIER_IMPLICIT}.</div>
-            : <div className="alert alert-info">Le vendeur prend les commandes et les transmet à la caisse ; il ne confirme jamais de paiement.</div>}
+          <h3>Permissions du vendeur</h3>
+          <div className="alert alert-info">Le vendeur prend les commandes et les transmet à la caisse ; il ne confirme jamais de paiement.</div>
           {permissions.filter((p) => CONFIGURABLE[f.role].includes(p.code)).map((p) => (
             <label key={p.code} className="checkbox" style={{ marginBottom: 6 }}>
               <input type="checkbox" checked={f.permissions.includes(p.code)} onChange={() => togglePerm(p.code)} />
@@ -147,7 +138,7 @@ function UserForm({ user, permissions, onClose, onSaved }) {
             </label>
           ))}
         </div>
-      ) : <div className="alert alert-info mt">L'administrateur dispose de toutes les permissions.</div>}
+      ) : <div className="alert alert-info mt">L'administrateur dispose de toutes les permissions et tient la caisse.</div>}
     </Modal>
   );
 }

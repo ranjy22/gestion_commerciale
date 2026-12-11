@@ -27,7 +27,7 @@ export const LABELS = {
   STOCK_INITIAL: 'Stock initial', ENTREE_ACHAT: "Réception d'achat", SORTIE_VENTE: 'Vente',
   ANNULATION_VENTE: 'Annulation de vente', RETOUR_CLIENT: 'Retour client', RETOUR_FOURNISSEUR: 'Retour fournisseur',
   AJUSTEMENT_ENTREE: 'Ajustement (+)', AJUSTEMENT_SORTIE: 'Ajustement (−)', INVENTAIRE: 'Inventaire',
-  ADMIN: 'Administrateur', VENDEUR: 'Vendeur', CAISSIER: 'Caissier',
+  ADMIN: 'Administrateur', VENDEUR: 'Vendeur',
   ESPECES: 'Espèces', MOBILE_MONEY: 'Mobile money', BANQUE: 'Banque', AUTRE: 'Autre',
 };
 export const label = (code) => LABELS[code] || code;

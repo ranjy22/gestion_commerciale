@@ -1,15 +1,14 @@
 -- =====================================================================
 -- V3 : circuit de vente en deux temps
---   VENDEUR  : prend la commande et la transmet à la caisse
---   CAISSIER : prend en charge la commande, encaisse, imprime le ticket
+--   VENDEUR        : prend la commande et la transmet à la caisse
+--   ADMINISTRATEUR : tient la caisse — prend en charge la commande, encaisse, imprime le ticket
+-- Les deux rôles initiaux sont conservés (pas de rôle supplémentaire).
 -- La table "sales" porte désormais les commandes (une commande payée = une vente).
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
--- Rôle caissier et permissions
+-- Permissions
 -- ---------------------------------------------------------------------
-INSERT INTO roles (code, libelle) VALUES ('CAISSIER', 'Caissier');
-
 INSERT INTO permissions (code, libelle, description) VALUES
     ('COMMANDE_MODIFIER', 'Modifier une commande transmise',
      'Autorise le vendeur à modifier une commande déjà transmise à la caisse, tant qu''elle n''est pas prise en charge');
@@ -32,7 +31,7 @@ ALTER TABLE products
 -- Statuts des commandes
 --   BROUILLON          : en préparation par le vendeur
 --   EN_ATTENTE         : transmise à la caisse
---   EN_COURS_PAIEMENT  : prise en charge par un caissier (verrou anti double encaissement)
+--   EN_COURS_PAIEMENT  : prise en charge à la caisse (verrou anti double encaissement)
 --   PAYEE              : paiement confirmé, stock décrémenté, vente terminée
 --   ANNULEE            : annulée avant paiement
 --   REMBOURSEE         : payée puis remboursée (stock réintégré, avoir émis)
@@ -46,6 +45,7 @@ UPDATE sales SET status = 'REMBOURSEE' WHERE status = 'ANNULEE' AND amount_paid 
 ALTER TABLE sales ADD CONSTRAINT chk_sale_status
     CHECK (status IN ('BROUILLON', 'EN_ATTENTE', 'EN_COURS_PAIEMENT', 'PAYEE', 'ANNULEE', 'REMBOURSEE'));
 
+-- cashier_id : administrateur ayant pris en charge / encaissé la commande (traçabilité)
 ALTER TABLE sales
     ADD COLUMN cashier_id              BIGINT REFERENCES users (id),
     ADD COLUMN submitted_at            TIMESTAMP,

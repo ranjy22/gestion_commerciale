@@ -197,7 +197,7 @@ export default function NewSalePage() {
             </button>
           </div>
           <p className="muted">Une fois transmise, la commande apparaît dans la caisse et les quantités sont réservées.
-            Le paiement est confirmé par le caissier.</p>
+            Le paiement est confirmé à la caisse par l'administrateur.</p>
         </div>
       </div>
     </>

@@ -28,15 +28,13 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => {
     const isAdmin = user?.role === 'ADMIN';
-    const isCashier = user?.role === 'CAISSIER';
     return {
       user,
       loading,
       isAdmin,
-      isCashier,
       isSeller: user?.role === 'VENDEUR',
-      /** Accès à l'interface caisse (caissier ou administrateur). */
-      canCashDesk: isAdmin || isCashier,
+      /** La caisse est tenue par l'administrateur. */
+      canCashDesk: isAdmin,
       /** L'administrateur possède toutes les permissions (même règle que le backend). */
       can: (perm) => isAdmin || !!user?.permissions?.includes(perm),
       login,

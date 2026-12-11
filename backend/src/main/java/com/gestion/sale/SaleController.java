@@ -72,28 +72,28 @@ public class SaleController {
     // ------------------------------------------------------------- caisse
 
     @GetMapping("/queue")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CAISSIER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "File d'attente de la caisse (EN_ATTENTE et EN_COURS_PAIEMENT)")
     public List<SaleResponse> queue() {
         return saleService.queue();
     }
 
     @PostMapping("/{id}/take")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CAISSIER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Prise en charge par le caissier (empêche le double encaissement)")
     public SaleDetailResponse take(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean force) {
         return saleService.take(id, force);
     }
 
     @PostMapping("/{id}/release")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CAISSIER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Remet la commande dans la file d'attente")
     public SaleDetailResponse release(@PathVariable Long id) {
         return saleService.release(id);
     }
 
     @PostMapping("/{id}/checkout")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CAISSIER')")
+    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Confirme le paiement : vente PAYEE, stock décrémenté, ticket généré")
     public SaleDetailResponse checkout(@PathVariable Long id, @Valid @RequestBody CheckoutRequest request) {
         return saleService.checkout(id, request);

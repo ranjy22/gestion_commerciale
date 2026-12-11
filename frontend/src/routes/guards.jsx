@@ -7,7 +7,7 @@ export function RequireAuth() {
   return user ? <Outlet /> : <Navigate to="/login" replace />;
 }
 
-/** Interface caisse : caissier ou administrateur. */
+/** Interface caisse : tenue par l'administrateur. */
 export function RequireCashDesk() {
   const { canCashDesk } = useAuth();
   return canCashDesk ? <Outlet /> : <Navigate to="/" replace />;

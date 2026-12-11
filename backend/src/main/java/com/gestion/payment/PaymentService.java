@@ -78,9 +78,9 @@ public class PaymentService {
     @Transactional
     public PaymentResponse collectForSale(Long saleId, PaymentRequest req) {
         UserPrincipal user = SecurityUtils.currentUser();
-        // Seule la caisse (caissier ou administrateur) confirme un paiement
+        // Seule la caisse (administrateur) confirme un paiement
         if (!user.canUseCashDesk()) {
-            throw new ForbiddenOperationException("Seul un caissier ou l'administrateur peut encaisser");
+            throw new ForbiddenOperationException("Seul l'administrateur (caisse) peut encaisser");
         }
         Sale sale = saleRepository.findByIdForUpdate(saleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Vente", saleId));

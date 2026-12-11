@@ -59,7 +59,7 @@ export default function SalesPage() {
         <Loader loading={loading && !data} error={error}>
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Référence</th><th>Date</th><th>Client</th>{canCashDesk && <th>Vendeur</th>}<th>Caissier</th>
+              <thead><tr><th>Référence</th><th>Date</th><th>Client</th>{canCashDesk && <th>Vendeur</th>}<th>Encaissé par</th>
                 <th className="num">Total</th><th className="num">Payé</th><th className="num">Reste</th><th>Statut</th></tr></thead>
               <tbody>
                 {data?.content.length === 0 && <tr><td colSpan={9} className="empty">Aucune commande</td></tr>}

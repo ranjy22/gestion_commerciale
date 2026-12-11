@@ -32,7 +32,7 @@ public final class ReportDtos {
                                  BigDecimal averageBasket, BigDecimal purchasesTotal, BigDecimal estimatedMargin,
                                  BigDecimal cashIn, BigDecimal cashOut, long productsCount, long outOfStockCount,
                                  long lowStockCount, BigDecimal customerDebts, BigDecimal supplierDebts,
-                                 long pendingCancelRequests, List<TopProduct> topProducts,
+                                 long pendingCancelRequests, long pendingOrders, List<TopProduct> topProducts,
                                  List<DailyPoint> salesEvolution, List<LabelAmount> salesBySeller,
                                  List<StockAlert> stockAlerts, List<RecentSale> recentSales) {
     }
@@ -40,11 +40,6 @@ public final class ReportDtos {
     public record SellerDashboard(BigDecimal todayRevenue, long todayCount, BigDecimal monthRevenue, long monthCount,
                                   BigDecimal openCredits, long draftOrders, long pendingOrders,
                                   List<DailyPoint> salesEvolution, List<RecentSale> recentSales) {
-    }
-
-    public record CashierDashboard(long queueWaiting, long queueInProgress, long myInProgress, long todayCount,
-                                   BigDecimal todayRevenue, List<LabelAmount> todayByMethod,
-                                   List<RecentSale> recentSales) {
     }
 
     public record SalesReport(LocalDate from, LocalDate to, BigDecimal revenue, BigDecimal cost, BigDecimal margin,

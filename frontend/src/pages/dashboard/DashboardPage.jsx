@@ -9,9 +9,8 @@ import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
 
 export default function DashboardPage() {
-  const { isAdmin, isCashier } = useAuth();
-  if (isAdmin) return <AdminDashboard />;
-  return isCashier ? <CashierDashboard /> : <SellerDashboard />;
+  const { isAdmin } = useAuth();
+  return isAdmin ? <AdminDashboard /> : <SellerDashboard />;
 }
 
 function Stat({ label, value, sub, to }) {
@@ -43,6 +42,13 @@ function AdminDashboard() {
       <Loader loading={loading && !d} error={error}>
         {d && (
           <>
+            {d.pendingOrders > 0 && (
+              <div className="alert alert-info flex">
+                <span>₳ {d.pendingOrders} commande(s) en attente d'encaissement à la caisse.</span>
+                <span className="spacer" />
+                <Link className="btn btn-success btn-sm" to="/caisse">Ouvrir la caisse</Link>
+              </div>
+            )}
             {d.pendingCancelRequests > 0 && (
               <div className="alert alert-warn">
                 ⚠ {d.pendingCancelRequests} demande(s) d'annulation de vente en attente —{' '}
@@ -129,38 +135,6 @@ function SellerDashboard() {
               <DailyBarChart points={d.salesEvolution} height={200} />
             </div>
             <div className="mt"><RecentSales sales={d.recentSales} title="Mes dernières ventes" /></div>
-          </>
-        )}
-      </Loader>
-    </>
-  );
-}
-
-function CashierDashboard() {
-  const { user } = useAuth();
-  const { data: d, loading, error } = useAsync(() => reportsApi.cashierDashboard(), []);
-  return (
-    <>
-      <div className="page-header">
-        <h1>Bonjour {user.fullName}</h1>
-        <Link className="btn btn-success btn-lg" to="/caisse">Ouvrir la caisse</Link>
-      </div>
-      <Loader loading={loading} error={error}>
-        {d && (
-          <>
-            <div className="grid grid-4">
-              <Stat label="Commandes en attente" value={d.queueWaiting} to="/caisse" />
-              <Stat label="En cours d'encaissement" value={d.queueInProgress} sub={`dont ${d.myInProgress} par vous`} to="/caisse" />
-              <Stat label="Mes encaissements aujourd'hui" value={money(d.todayRevenue)} sub={`${d.todayCount} vente(s)`} />
-              <Stat label="Raccourci" value={<Link to="/invoices">Réimprimer un ticket</Link>} />
-            </div>
-            <div className="grid grid-2 mt">
-              <div className="card">
-                <h2>Mes encaissements du jour par mode de paiement</h2>
-                <HBarList items={d.todayByMethod} labelKey="label" valueKey="amount" />
-              </div>
-              <RecentSales sales={d.recentSales} title="Mes derniers encaissements" />
-            </div>
           </>
         )}
       </Loader>

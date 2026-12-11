@@ -57,6 +57,7 @@ public class ReportService {
         BigDecimal supplierDebts = sum("SELECT COALESCE(SUM(total_amount - amount_paid), 0) FROM purchases "
                 + "WHERE status IN " + ENGAGED);
         long pendingCancel = count("SELECT COUNT(*) FROM sales WHERE cancel_requested AND status = 'PAYEE'");
+        long pendingOrders = count("SELECT COUNT(*) FROM sales WHERE status IN ('EN_ATTENTE', 'EN_COURS_PAIEMENT')");
 
         List<StockAlert> alerts = jdbc.query("""
                 SELECT id, name, sku, quantity, min_stock, unit FROM products
@@ -67,7 +68,7 @@ public class ReportService {
 
         BigDecimal avg = count == 0 ? BigDecimal.ZERO : revenue.divide(BigDecimal.valueOf(count), 2, RoundingMode.HALF_UP);
         return new AdminDashboard(r.from(), r.to(), revenue, count, avg, purchases, revenue.subtract(cost), cashIn,
-                cashOut, products, outOfStock, lowStock, customerDebts, supplierDebts, pendingCancel,
+                cashOut, products, outOfStock, lowStock, customerDebts, supplierDebts, pendingCancel, pendingOrders,
                 topProducts(r, 5), evolution(r, null), bySeller(r), alerts, recent);
     }
 
@@ -91,29 +92,6 @@ public class ReportService {
                 RECENT_SALE, sellerId);
         return new SellerDashboard(todayRevenue, todayCount, monthRevenue, monthCount, credits, drafts, pending,
                 evolution(DateRange.of(today.minusDays(13), today), sellerId), recent);
-    }
-
-    /** Tableau de bord du caissier : file d'attente et encaissements du jour. */
-    @Transactional(readOnly = true)
-    public CashierDashboard cashierDashboard() {
-        Long cashierId = SecurityUtils.currentUser().getId();
-        DateRange day = DateRange.of(LocalDate.now(), LocalDate.now());
-        long waiting = count("SELECT COUNT(*) FROM sales WHERE status = 'EN_ATTENTE'");
-        long inProgress = count("SELECT COUNT(*) FROM sales WHERE status = 'EN_COURS_PAIEMENT'");
-        long mine = count("SELECT COUNT(*) FROM sales WHERE status = 'EN_COURS_PAIEMENT' AND cashier_id = ?", cashierId);
-        String base = "FROM sales WHERE status = 'PAYEE' AND cashier_id = ? AND paid_at >= ? AND paid_at < ?";
-        long todayCount = count("SELECT COUNT(*) " + base, cashierId, day.start(), day.end());
-        BigDecimal todayRevenue = sum("SELECT COALESCE(SUM(total_amount), 0) " + base, cashierId, day.start(), day.end());
-        List<LabelAmount> byMethod = jdbc.query("""
-                SELECT m.name AS label, COUNT(*) AS cnt,
-                       SUM(CASE WHEN p.direction = 'ENCAISSEMENT' THEN p.amount ELSE -p.amount END) AS amount
-                FROM payments p JOIN payment_methods m ON m.id = p.payment_method_id
-                WHERE p.status = 'VALIDE' AND p.created_by = ? AND p.payment_date >= ? AND p.payment_date < ?
-                GROUP BY m.name ORDER BY amount DESC
-                """, LABEL_AMOUNT, cashierId, day.start(), day.end());
-        List<RecentSale> recent = jdbc.query(RECENT_SALES_SQL + " WHERE s.cashier_id = ? AND s.status IN ('PAYEE', 'REMBOURSEE')"
-                + " ORDER BY s.paid_at DESC LIMIT 8", RECENT_SALE, cashierId);
-        return new CashierDashboard(waiting, inProgress, mine, todayCount, todayRevenue, byMethod, recent);
     }
 
     @Transactional(readOnly = true)

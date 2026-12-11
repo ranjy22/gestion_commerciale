@@ -14,8 +14,9 @@ const REFRESH_MS = 5000;
 const round2 = (n) => Math.round(n * 100) / 100;
 
 /**
- * Interface caisse : file des commandes transmises par les vendeurs, prise en charge
- * (verrou anti double encaissement côté serveur), encaissement et impression du ticket.
+ * Interface caisse (tenue par l'administrateur) : file des commandes transmises par les vendeurs,
+ * prise en charge (verrou anti double encaissement côté serveur, utile si plusieurs administrateurs
+ * encaissent en même temps), encaissement et impression du ticket.
  */
 export default function CashierPage() {
   const { user, isAdmin } = useAuth();
@@ -99,7 +100,8 @@ export default function CashierPage() {
                       <button className="btn btn-sm" onClick={() => open(o)}>{mine ? 'Reprendre' : 'Prendre en charge'}</button>
                     )}
                     {lockedByOther && isAdmin && (
-                      <button className="btn btn-secondary btn-sm" onClick={() => open(o, true)}>Reprendre (admin)</button>
+                      <button className="btn btn-secondary btn-sm" title="La commande est bloquée chez un autre administrateur"
+                        onClick={() => open(o, true)}>Reprendre la commande</button>
                     )}
                   </div>
                 </div>

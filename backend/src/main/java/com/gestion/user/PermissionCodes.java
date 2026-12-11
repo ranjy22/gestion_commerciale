@@ -18,9 +18,6 @@ public final class PermissionCodes {
     /** Permissions accordées par défaut à un nouveau vendeur (il ne manipule pas la caisse). */
     public static final Set<String> VENDEUR_DEFAULTS = Set.of(CLIENT_CREER);
 
-    /** Permissions inhérentes au rôle caissier (encaissement, tickets, création de client). */
-    public static final Set<String> CAISSIER_IMPLICIT = Set.of(CAISSE_ENCAISSER, FACTURE_IMPRIMER, CLIENT_CREER);
-
     private PermissionCodes() {
     }
 }

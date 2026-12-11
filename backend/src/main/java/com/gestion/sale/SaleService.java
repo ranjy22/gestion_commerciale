@@ -48,7 +48,7 @@ import java.util.stream.Collectors;
  * Circuit de vente en deux temps :
  * <ol>
  *   <li>le VENDEUR saisit la commande et la transmet à la caisse (stock réservé) ;</li>
- *   <li>le CAISSIER prend la commande en charge (verrou), encaisse, et le stock est décrémenté ;
+ *   <li>l'ADMINISTRATEUR (caisse) prend la commande en charge (verrou), encaisse, et le stock est décrémenté ;
  *       la facture (ticket) est alors générée.</li>
  * </ol>
  * Règles appliquées côté serveur : RG02 (prix), RG03/RG04 (stock), RG07 (vendeur), RG08 (calculs),
@@ -135,7 +135,7 @@ public class SaleService {
         return toDetail(sale);
     }
 
-    // =================================================================== CAISSIER : encaissement
+    // =================================================================== CAISSE (administrateur) : encaissement
 
     /** File d'attente de la caisse (commandes transmises + en cours d'encaissement). */
     @Transactional(readOnly = true)
@@ -147,22 +147,24 @@ public class SaleService {
 
     /**
      * Prise en charge par un caissier. Le verrou de ligne garantit qu'une seule prise en charge
-     * réussit si deux caissiers cliquent en même temps. L'administrateur peut reprendre une
-     * commande bloquée chez un autre caissier (force = true).
+     * réussit si deux administrateurs cliquent en même temps. Une commande laissée en cours par un
+     * collègue peut être reprise explicitement (force = true) ; la reprise est historisée.
      */
     @Transactional
     public SaleDetailResponse take(Long id, boolean force) {
         UserPrincipal user = requireCashDesk();
         Sale sale = lock(id);
+        String previous = null;
         if (sale.getStatus() == SaleStatus.EN_COURS_PAIEMENT) {
             boolean mine = sale.getCashier() != null && sale.getCashier().getId().equals(user.getId());
             if (mine) {
                 return toDetail(sale);
             }
-            if (!(force && user.isAdmin())) {
+            if (!force) {
                 throw new BusinessException(HttpStatus.CONFLICT, "Commande déjà prise en charge par "
                         + sale.getCashier().getFullName());
             }
+            previous = sale.getCashier().getFullName();
         } else if (sale.getStatus() != SaleStatus.EN_ATTENTE) {
             throw new BusinessException(HttpStatus.CONFLICT,
                     "Cette commande n'est pas en attente d'encaissement (statut " + sale.getStatus() + ")");
@@ -170,7 +172,11 @@ public class SaleService {
         sale.setStatus(SaleStatus.EN_COURS_PAIEMENT);
         sale.setCashier(userRepository.getReferenceById(user.getId()));
         sale.setTakenAt(LocalDateTime.now());
-        auditService.log("PRISE_EN_CHARGE_COMMANDE", "SALE", id, sale.getReference());
+        if (previous != null) {
+            auditService.log("REPRISE_COMMANDE", "SALE", id, sale.getReference() + " reprise à " + previous);
+        } else {
+            auditService.log("PRISE_EN_CHARGE_COMMANDE", "SALE", id, sale.getReference());
+        }
         return toDetail(sale);
     }
 
@@ -537,16 +543,23 @@ public class SaleService {
     private static UserPrincipal requireCashDesk() {
         UserPrincipal user = SecurityUtils.currentUser();
         if (!user.canUseCashDesk()) {
-            throw new ForbiddenOperationException("Réservé à la caisse (caissier ou administrateur)");
+            throw new ForbiddenOperationException("La caisse est réservée à l'administrateur");
         }
         return user;
     }
 
+    /**
+     * Seul celui qui a pris la commande en charge peut l'encaisser, la libérer ou l'annuler.
+     * Tous ceux qui tiennent la caisse étant administrateurs, aucune exception n'est faite pour
+     * le rôle : pour débloquer une commande laissée par un collègue, il faut d'abord la reprendre
+     * explicitement (take avec force = true), opération historisée.
+     */
     private static void requireCurrentCashier(Sale sale, UserPrincipal user) {
         boolean mine = sale.getCashier() != null && sale.getCashier().getId().equals(user.getId());
-        if (!mine && !user.isAdmin()) {
+        if (!mine) {
             throw new BusinessException(HttpStatus.CONFLICT, "Commande prise en charge par "
-                    + (sale.getCashier() != null ? sale.getCashier().getFullName() : "un autre caissier"));
+                    + (sale.getCashier() != null ? sale.getCashier().getFullName() : "un autre administrateur")
+                    + " : reprenez-la d'abord pour l'encaisser");
         }
     }
 

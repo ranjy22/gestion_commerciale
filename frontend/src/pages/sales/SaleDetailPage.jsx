@@ -49,7 +49,7 @@ export default function SaleDetailPage() {
                 <div className="muted">
                   Vendeur : {s.sellerName}
                   {s.submittedAt && <> · transmise le {dateTime(s.submittedAt)}</>}
-                  {s.cashierName && <> · Caissier : {s.cashierName}</>}
+                  {s.cashierName && <> · Encaissée par : {s.cashierName}</>}
                   {s.paidAt && <> · payée le {dateTime(s.paidAt)}</>}
                 </div>
               </div>
@@ -136,7 +136,7 @@ export default function SaleDetailPage() {
                 <h2>Paiements</h2>
                 {d.payments.length === 0 ? <div className="empty">Aucun paiement</div> : (
                   <table>
-                    <thead><tr><th>Reçu</th><th>Date</th><th>Type</th><th>Mode</th><th>Caissier</th><th className="num">Montant</th><th>Statut</th><th /></tr></thead>
+                    <thead><tr><th>Reçu</th><th>Date</th><th>Type</th><th>Mode</th><th>Encaissé par</th><th className="num">Montant</th><th>Statut</th><th /></tr></thead>
                     <tbody>
                       {d.payments.map((p) => (
                         <tr key={p.id}>

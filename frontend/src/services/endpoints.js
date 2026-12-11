@@ -123,9 +123,7 @@ export const invoicesApi = {
 
 export const reportsApi = {
   adminDashboard: (p) => get('/reports/dashboard/admin', p),
-  sellerDashboard: () => get('/reports/dashboard/seller'),
-  cashierDashboard: () => get('/reports/dashboard/cashier'),
-  sales: (p) => get('/reports/sales', p),
+  sellerDashboard: () => get('/reports/dashboard/seller'),  sales: (p) => get('/reports/sales', p),
 };
 
 export const settingsApi = {

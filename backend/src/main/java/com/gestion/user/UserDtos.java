@@ -35,7 +35,7 @@ public final class UserDtos {
             @NotBlank(message = "Le nom complet est obligatoire") @Size(max = 150) String fullName,
             @Email(message = "Email invalide") String email,
             @Size(max = 30) String phone,
-            @Pattern(regexp = "ADMIN|VENDEUR|CAISSIER", message = "Rôle invalide") String role,
+            @Pattern(regexp = "ADMIN|VENDEUR", message = "Rôle invalide") String role,
             Set<String> permissions) {
     }
 
@@ -43,7 +43,7 @@ public final class UserDtos {
             @NotBlank(message = "Le nom complet est obligatoire") @Size(max = 150) String fullName,
             @Email(message = "Email invalide") String email,
             @Size(max = 30) String phone,
-            @Pattern(regexp = "ADMIN|VENDEUR|CAISSIER", message = "Rôle invalide") String role,
+            @Pattern(regexp = "ADMIN|VENDEUR", message = "Rôle invalide") String role,
             Set<String> permissions) {
     }
 
