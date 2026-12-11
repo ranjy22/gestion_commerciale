@@ -23,7 +23,7 @@ CLIENT ──► VENDEUR ──────────────► CAISSE (a
 
 - **Caisse tenue par l'administrateur.** Le vendeur ne confirme jamais de paiement (refusé par le serveur). Si plusieurs comptes administrateurs encaissent en même temps, la prise en charge et l'encaissement verrouillent la commande en base (`SELECT … FOR UPDATE`) : une seule prise en charge réussit, et une commande ne peut pas être encaissée deux fois.
 - **Réservation du stock.** Une réservation expirée est libérée automatiquement (tâche planifiée chaque minute). La commande reste dans la file ; à l'encaissement, le stock disponible est revérifié.
-- **Traçabilité.** Chaque vente enregistre le vendeur qui a créé la commande et l'administrateur qui a reçu le paiement (« Caissier » sur le ticket).
+- **Traçabilité.** Chaque vente enregistre le vendeur qui a créé la commande et l'administrateur qui a reçu le paiement ; ce dernier est consultable dans l'application mais n'est pas imprimé sur le ticket.
 - **Imprimante indisponible.** Le paiement est enregistré avant l'impression ; le ticket se réimprime depuis « Factures et tickets » (mention DUPLICATA), sans créer de nouvelle vente.
 - **Correspondance avec les tables proposées.** `orders` = `sales`, `order_items` = `sale_items`, `receipts` = `invoices` (tickets) ; le stock disponible est `products.quantity - products.reserved_quantity`.
 
@@ -116,7 +116,7 @@ npm run build      # version de production dans frontend/dist
 - L'imprimante thermique doit être **installée comme imprimante Windows**. Dans la boîte d'impression du navigateur, choisissez-la, avec des marges à « Aucune » et l'échelle à 100 %.
 - La largeur du papier (**58 mm** ou **80 mm**), l'en-tête, le pied de ticket et les informations légales (NIF, STAT, RCS) se règlent dans **Paramètres**, avec un aperçu en direct.
 - La longueur de la page est calculée selon le contenu : le ticket sort sur une seule bande continue.
-- Le ticket comporte : informations de l'entreprise, numéro de facture, date, vendeur, client, produits, quantités, prix, remises, total, paiements, montant reçu, monnaie rendue et reste à payer.
+- Le ticket comporte : informations de l'entreprise, numéro de facture, date, référence de commande, vendeur, client, produits, quantités, prix, remises, montant total, mode de paiement, montant donné, monnaie rendue et reste à payer. L'administrateur qui a encaissé n'y figure pas.
 - Dès la deuxième impression, la mention **DUPLICATA** apparaît. Chaque impression est enregistrée dans le journal d'activité.
 - Une vente annulée produit un **avoir** (`AV-…`), lui aussi imprimable. Chaque paiement dispose de son **reçu** sur ticket.
 

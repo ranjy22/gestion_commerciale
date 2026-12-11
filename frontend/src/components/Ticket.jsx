@@ -45,7 +45,6 @@ function InvoiceBody({ d, m }) {
       <div className="t-row"><span>Date</span><span>{dateTime(d.issueDate)}</span></div>
       <div className="t-row"><span>Commande</span><span>{d.saleReference}</span></div>
       <div className="t-row"><span>Vendeur</span><span>{d.sellerName}</span></div>
-      {d.cashierName && <div className="t-row"><span>Caissier</span><span>{d.cashierName}</span></div>}
       {d.customerName && <div className="t-row"><span>Client</span><span>{d.customerName}</span></div>}
       {d.customerPhone && <div className="t-row"><span>Tél. client</span><span>{d.customerPhone}</span></div>}
       {d.customerNif && <div className="t-row"><span>NIF client</span><span>{d.customerNif}</span></div>}
@@ -109,7 +108,6 @@ function ReceiptBody({ d, m }) {
       {p.supplierName && <div className="t-row"><span>Fournisseur</span><span>{p.supplierName}</span></div>}
       <div className="t-row"><span>Mode</span><span>{p.paymentMethodName}</span></div>
       {p.transactionRef && <div className="t-row"><span>Réf. transaction</span><span>{p.transactionRef}</span></div>}
-      <div className="t-row"><span>Opérateur</span><span>{p.createdByName}</span></div>
       <div className="t-sep" />
       <div className="t-row t-big"><span>MONTANT</span><span>{m(p.amount)}</span></div>
       {d.documentTotal != null && (
