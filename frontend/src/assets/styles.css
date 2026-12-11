@@ -225,16 +225,19 @@ textarea { min-height: 70px; resize: vertical; }
 .hbar .hbar-value { width: 110px; text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); }
 
 /* ---------- Connexion ---------- */
-.login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #14213d, #1c5cab); padding: 16px; }
-.login-card {
-  position: relative; isolation: isolate; overflow: hidden;
-  background: #fff; border-radius: 12px; padding: 32px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+/* Photo en fond de toute la page, sous un voile bleu foncé réglable (--login-bg-overlay) */
+.login-page {
+  position: relative; isolation: isolate; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 16px; background: #14213d var(--login-bg) var(--login-bg-position, center) / cover no-repeat;
 }
-/* Image de fond du formulaire, atténuée par l'opacité (le contenu reste au-dessus et lisible) */
-.login-card::before {
+.login-page::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--login-bg) var(--login-bg-position, center) / cover no-repeat;
-  opacity: var(--login-bg-opacity, 0.18);
+  background: linear-gradient(135deg, #14213d, #1c5cab); opacity: var(--login-bg-overlay, 0.35);
+}
+/* Formulaire légèrement transparent : la photo se devine derrière, le texte reste lisible */
+.login-card {
+  background: rgba(255, 255, 255, 0.93); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  border-radius: 12px; padding: 32px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.3);
 }
 .login-card h1 { margin-bottom: 4px; }
 .login-card p { color: var(--text-2); margin-top: 0; }

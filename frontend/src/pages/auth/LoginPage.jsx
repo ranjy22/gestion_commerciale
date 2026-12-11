@@ -5,10 +5,11 @@ import { errorMessage } from '../../services/api';
 import loginBg from '../../assets/login-bg.jpg';
 import PasswordInput from '../../components/PasswordInput';
 
-// Opacité de l'image de fond du formulaire (0 = invisible, 1 = image pleine)
-const LOGIN_BG_OPACITY = 0.35;
-// Cadrage de l'image : partie droite de la photo (cartons et caddie)
-const LOGIN_BG_POSITION = '78% center';
+// Image de fond de toute la page de connexion.
+// Voile posé sur la photo (0 = photo brute, 1 = photo masquée) pour garder le formulaire lisible.
+const LOGIN_BG_OVERLAY = 0.35;
+// Cadrage de la photo : partie droite (cartons et caddie) toujours visible
+const LOGIN_BG_POSITION = '75% center';
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -34,9 +35,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="login-page">
-      <form className="login-card" onSubmit={submit}
-        style={{ '--login-bg': `url(${loginBg})`, '--login-bg-opacity': LOGIN_BG_OPACITY, '--login-bg-position': LOGIN_BG_POSITION }}>
+    <div className="login-page"
+      style={{ '--login-bg': `url(${loginBg})`, '--login-bg-overlay': LOGIN_BG_OVERLAY, '--login-bg-position': LOGIN_BG_POSITION }}>
+      <form className="login-card" onSubmit={submit}>
         <h1>Gestion commerciale</h1>
         <p>Connectez-vous à votre espace</p>
         {error && <div className="alert alert-error">{error}</div>}
