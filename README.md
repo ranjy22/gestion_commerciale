@@ -10,7 +10,7 @@ Application web (monolithe modulaire) pour une seule entreprise, avec deux rôle
 | Base de données | PostgreSQL 16 |
 | Migrations | Flyway (`backend/src/main/resources/db/migration`) |
 | Documentation API | Swagger / OpenAPI (springdoc) |
-| Factures | Tickets de caisse pour imprimante thermique 58 / 80 mm |
+| Factures | Tickets de caisse pour imprimante thermique 58 / 80 mm 
 
 ---
 
