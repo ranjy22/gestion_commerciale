@@ -233,7 +233,7 @@ textarea { min-height: 70px; resize: vertical; }
 /* Image de fond du formulaire, atténuée par l'opacité (le contenu reste au-dessus et lisible) */
 .login-card::before {
   content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--login-bg) center / cover no-repeat;
+  background: var(--login-bg) var(--login-bg-position, center) / cover no-repeat;
   opacity: var(--login-bg-opacity, 0.18);
 }
 .login-card h1 { margin-bottom: 4px; }
