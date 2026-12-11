@@ -211,7 +211,7 @@ function Checkout({ detail, onDone, onClose }) {
 
       <div className="form-grid mt">
         {isCash ? (
-          <div className="field"><label htmlFor="rcv">Montant reçu</label>
+          <div className="field"><label htmlFor="rcv">Montant donné par le client</label>
             <input id="rcv" type="number" min="0" autoFocus value={received} onChange={(e) => setReceived(e.target.value)} placeholder={String(total)} /></div>
         ) : (
           <div className="field"><label htmlFor="trx">Référence de la transaction</label>
@@ -225,7 +225,7 @@ function Checkout({ detail, onDone, onClose }) {
 
       {change != null && (
         <div className={`pay-box mt ${change < 0 ? 'pay-box-bad' : 'pay-box-ok'}`}>
-          <div className="muted">{change < 0 ? 'Montant reçu insuffisant' : 'Monnaie à rendre'}</div>
+          <div className="muted">{change < 0 ? 'Montant donné insuffisant' : 'Monnaie à rendre'}</div>
           <div className="cart-total">{money(Math.abs(change))}</div>
         </div>
       )}

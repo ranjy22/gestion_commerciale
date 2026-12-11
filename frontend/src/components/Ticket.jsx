@@ -32,6 +32,10 @@ export default function Ticket({ data, kind = 'invoice' }) {
 
 function InvoiceBody({ d, m }) {
   const isCreditNote = d.type === 'AVOIR';
+  const cashedIn = d.payments.filter((p) => p.direction === 'ENCAISSEMENT').reduce((s, p) => s + Number(p.amount), 0);
+  // Montant donné par le client : saisi à la caisse ; à défaut (ancienne vente), le montant encaissé
+  const given = d.amountTendered != null ? Number(d.amountTendered) : cashedIn;
+  const change = d.changeDue != null ? Number(d.changeDue) : Math.max(0, given - cashedIn);
   return (
     <>
       <div className="t-center t-bold">{isCreditNote ? 'AVOIR' : 'FACTURE'} N° {d.invoiceNumber}</div>
@@ -62,23 +66,28 @@ function InvoiceBody({ d, m }) {
       <div className="t-row"><span>Sous-total</span><span>{m(d.subtotal)}</span></div>
       {Number(d.lineDiscounts) > 0 && <div className="t-row"><span>Remises lignes</span><span>-{m(d.lineDiscounts)}</span></div>}
       {Number(d.globalDiscount) > 0 && <div className="t-row"><span>Remise globale</span><span>-{m(d.globalDiscount)}</span></div>}
-      <div className="t-row t-big"><span>TOTAL</span><span>{m(d.totalAmount)}</span></div>
       <div className="t-sep" />
-      {d.payments.map((p) => (
-        <div key={p.reference} className="t-row">
-          <span>{p.direction === 'DECAISSEMENT' ? 'Remboursé' : 'Payé'} ({p.method})</span>
-          <span>{p.direction === 'DECAISSEMENT' ? '-' : ''}{m(p.amount)}</span>
-        </div>
-      ))}
-      <div className="t-row t-bold"><span>Total payé</span><span>{m(d.amountPaid)}</span></div>
-      {d.amountTendered && (
+      <div className="t-row t-big"><span>MONTANT TOTAL</span><span>{m(d.totalAmount)}</span></div>
+      <div className="t-sep" />
+      {isCreditNote ? (
+        d.payments.filter((p) => p.direction === 'DECAISSEMENT').map((p) => (
+          <div key={p.reference} className="t-row"><span>Remboursé ({p.method})</span><span>{m(p.amount)}</span></div>
+        ))
+      ) : (
         <>
-          <div className="t-row"><span>Montant reçu</span><span>{m(d.amountTendered)}</span></div>
-          <div className="t-row"><span>Monnaie rendue</span><span>{m(d.changeDue)}</span></div>
+          {d.payments.filter((p) => p.direction === 'ENCAISSEMENT').map((p) => (
+            <div key={p.reference} className="t-row t-small"><span>Mode : {p.method}{p.transactionRef ? ` (${p.transactionRef})` : ''}</span><span>{m(p.amount)}</span></div>
+          ))}
+          {/* Toujours affichés : montant donné par le client et monnaie rendue */}
+          <div className="t-row t-bold"><span>MONTANT DONNÉ</span><span>{m(given)}</span></div>
+          <div className="t-row t-big"><span>MONNAIE RENDUE</span><span>{m(change)}</span></div>
+          {d.status !== 'ANNULEE' && Number(d.balance) > 0 && (
+            <>
+              <div className="t-sep" />
+              <div className="t-row t-bold"><span>RESTE À PAYER (crédit)</span><span>{m(d.balance)}</span></div>
+            </>
+          )}
         </>
-      )}
-      {d.status !== 'ANNULEE' && !isCreditNote && Number(d.balance) > 0 && (
-        <div className="t-row t-bold"><span>RESTE À PAYER</span><span>{m(d.balance)}</span></div>
       )}
       {isCreditNote && d.cancelReason && <div className="t-small">Motif : {d.cancelReason}</div>}
     </>

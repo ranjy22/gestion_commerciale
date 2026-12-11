@@ -228,14 +228,15 @@ public class SaleService {
                 throw new BusinessException("Sélectionnez un client pour une vente à crédit ou un paiement partiel");
             }
         }
-        if (req.amountTendered() != null && req.amountTendered().signum() > 0) {
-            BigDecimal tendered = Money.of(req.amountTendered());
-            if (tendered.compareTo(paymentsTotal) < 0) {
-                throw new BusinessException("Le montant reçu est inférieur au montant encaissé");
-            }
-            sale.setAmountTendered(tendered);
-            sale.setChangeDue(tendered.subtract(paymentsTotal));
+        // Montant donné et monnaie rendue : toujours enregistrés pour figurer sur le ticket
+        // (sans saisie, le client a donné exactement le montant encaissé et rien n'est rendu)
+        BigDecimal tendered = req.amountTendered() != null && req.amountTendered().signum() > 0
+                ? Money.of(req.amountTendered()) : Money.of(paymentsTotal);
+        if (tendered.compareTo(paymentsTotal) < 0) {
+            throw new BusinessException("Le montant donné par le client est inférieur au montant encaissé");
         }
+        sale.setAmountTendered(tendered);
+        sale.setChangeDue(tendered.subtract(paymentsTotal));
 
         // RG03 / RG04 : sortie de stock définitive au paiement
         Map<Long, Product> products = lockProducts(itemProductIds(sale));
