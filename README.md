@@ -1,0 +1,136 @@
+# Gestion commerciale — achats, ventes, stocks et finances
+
+Application web (monolithe modulaire) pour une seule entreprise, avec deux rôles : **Administrateur** et **Vendeur**.
+
+| Couche | Technologie |
+|---|---|
+| Frontend | React 18 + JavaScript (Vite), React Router, Axios |
+| Backend | Java 21, Spring Boot 3.5 (Web, Data JPA, Security, Validation) |
+| Sécurité | Spring Security, JWT (jjwt), BCrypt |
+| Base de données | PostgreSQL 16 |
+| Migrations | Flyway (`backend/src/main/resources/db/migration`) |
+| Documentation API | Swagger / OpenAPI (springdoc) |
+| Factures | Tickets de caisse pour imprimante thermique 58 / 80 mm |
+
+---
+
+## 1. Base de données et migrations
+
+### Création de la base (une seule fois)
+
+```bash
+psql -U postgres -h localhost -f backend/database/01_creer_base.sql
+```
+
+Le script crée le rôle `gestion_vente` (mot de passe `gestion_vente`) et la base `gestion_vente`.
+
+### Application des migrations
+
+Les migrations **Flyway** s'exécutent automatiquement au démarrage du backend :
+
+| Version | Fichier | Contenu |
+|---|---|---|
+| V1 | `V1__schema_initial.sql` | Les 18 tables (users, roles, permissions, user_roles, user_permissions, login_history, company_settings, document_sequences, categories, products, customers, suppliers, payment_methods, purchases, purchase_items, sales, sale_items, stock_movements, payments, invoices, audit_logs), les contraintes et les index |
+| V2 | `V2__donnees_initiales.sql` | Rôles, permissions du vendeur, modes de paiement (Espèces, MVola, Orange Money, Airtel Money, virement, chèque), paramètres de l'entreprise, compte administrateur |
+
+Hibernate est en `ddl-auto: validate` : il vérifie le schéma au démarrage mais ne le modifie jamais.
+**Pour faire évoluer la base**, ajoutez un nouveau fichier `V3__description.sql`, sans jamais modifier une migration déjà appliquée.
+
+L'historique des migrations appliquées se consulte dans la table `flyway_schema_history`.
+
+### Compte initial
+
+| Identifiant | Mot de passe |
+|---|---|
+| `admin` | `Admin@123` |
+
+> **Changez ce mot de passe dès la première connexion** (menu *Mon compte*).
+
+---
+
+## 2. Lancer le backend
+
+```bash
+cd backend
+./mvnw spring-boot:run          # Windows : mvnw.cmd spring-boot:run
+```
+
+- API : http://localhost:8080/api
+- Swagger : http://localhost:8080/swagger-ui.html
+
+Variables d'environnement (valeurs par défaut entre parenthèses) :
+
+| Variable | Rôle |
+|---|---|
+| `DB_URL` (`jdbc:postgresql://localhost:5432/gestion_vente`) | URL JDBC |
+| `DB_USERNAME` / `DB_PASSWORD` (`gestion_vente`) | Identifiants PostgreSQL |
+| `JWT_SECRET` | Clé de signature JWT (**obligatoire en production**, au moins 32 caractères) |
+| `JWT_EXPIRATION_MINUTES` (`720`) | Durée de validité du jeton |
+| `CORS_ORIGINS` (`http://localhost:5173`) | Origines autorisées pour le frontend |
+
+> `backend/.mvn/maven.config` force l'usage de `backend/.mvn/settings.xml` (Maven Central uniquement).
+> Sans ce fichier, le dépôt Bonita déclaré dans `~/.m2/settings.xml` renvoie des pages HTML au lieu des POM et fait échouer le build.
+
+## 3. Lancer le frontend
+
+```bash
+cd frontend
+npm install
+npm run dev        # http://localhost:5173 (le proxy Vite redirige /api vers le port 8080)
+npm run build      # version de production dans frontend/dist
+```
+
+---
+
+## 4. Impression des factures sur ticket
+
+- À la validation d'une vente, la facture est générée automatiquement (`FAC-AAAA-NNNNNN`) et l'aperçu du ticket s'ouvre avec l'impression.
+- L'imprimante thermique doit être **installée comme imprimante Windows**. Dans la boîte d'impression du navigateur, choisissez-la, avec des marges à « Aucune » et l'échelle à 100 %.
+- La largeur du papier (**58 mm** ou **80 mm**), l'en-tête, le pied de ticket et les informations légales (NIF, STAT, RCS) se règlent dans **Paramètres**, avec un aperçu en direct.
+- La longueur de la page est calculée selon le contenu : le ticket sort sur une seule bande continue.
+- Le ticket comporte : informations de l'entreprise, numéro de facture, date, vendeur, client, produits, quantités, prix, remises, total, paiements, montant reçu, monnaie rendue et reste à payer.
+- Dès la deuxième impression, la mention **DUPLICATA** apparaît. Chaque impression est enregistrée dans le journal d'activité.
+- Une vente annulée produit un **avoir** (`AV-…`), lui aussi imprimable. Chaque paiement dispose de son **reçu** sur ticket.
+
+---
+
+## 5. Règles de gestion appliquées côté backend
+
+| Règle | Mise en œuvre |
+|---|---|
+| RG01 | `/api/users` est réservé au rôle ADMIN (`@PreAuthorize`) |
+| RG02 | Un prix différent du catalogue exige la permission `VENTE_MODIFIER_PRIX` |
+| RG03 / RG04 | La vente crée des mouvements `SORTIE_VENTE` ; le stock est contrôlé sur des lignes verrouillées |
+| RG05 | Le stock n'augmente qu'à la réception d'un achat (`ENTREE_ACHAT`), qui peut être partielle |
+| RG06 | Ajustements et inventaires exigent une justification obligatoire |
+| RG07 | `sales.seller_id` reçoit l'utilisateur authentifié, jamais une valeur envoyée par le client |
+| RG08 | Tous les montants sont recalculés par le serveur |
+| RG09 | Les paiements partiels mettent à jour le solde et le statut (`NON_PAYEE` / `PARTIELLE` / `PAYEE`) |
+| RG10 | Annulations (motif, auteur, date), avoir et remboursement sont historisés dans `audit_logs` |
+| RG11 / RG12 | Le vendeur ne voit que ses propres opérations ; les rapports globaux sont réservés à l'ADMIN |
+
+**Ventes simultanées.** `SaleService.create` est `@Transactional` et verrouille les produits avec `SELECT … FOR UPDATE`, dans l'ordre des identifiants pour éviter les interblocages. Si deux vendeurs vendent le dernier article en même temps, la seconde transaction attend la fin de la première, relit le stock et échoue avec « Stock insuffisant ». La contrainte `CHECK (quantity >= 0)` sert de garde-fou ultime.
+
+**Permissions configurables du vendeur** (écran *Utilisateurs*) : remises, ventes à crédit, modification de prix, annulation directe, encaissement, impression, création et modification de clients.
+Sans la permission d'annulation, le vendeur envoie une *demande d'annulation* que l'administrateur accepte ou refuse.
+
+---
+
+## 6. Structure
+
+```
+backend/src/main/java/com/gestion/
+  config/ security/ common/ auth/ user/ product/ category/ customer/ supplier/
+  purchase/ sale/ inventory/ payment/ invoice/ reporting/ audit/ settings/
+frontend/src/
+  assets/ components/ layouts/ pages/{auth,dashboard,products,categories,sales,purchases,
+  inventory,customers,suppliers,payments,invoices,reports,users,settings,audit}/
+  services/ hooks/ contexts/ routes/ utils/
+```
+
+## 7. Sauvegarde PostgreSQL
+
+```bash
+pg_dump -U gestion_vente -h localhost -F c -f sauvegarde_$(date +%F).dump gestion_vente
+pg_restore -U gestion_vente -h localhost -d gestion_vente --clean sauvegarde_AAAA-MM-JJ.dump
+```

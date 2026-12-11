@@ -1,0 +1,55 @@
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: gestion-vente
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/gestion_vente}
+    username: ${DB_USERNAME:gestion_vente}
+    password: ${DB_PASSWORD:gestion_vente}
+    hikari:
+      maximum-pool-size: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      # Le schéma est géré exclusivement par Flyway : Hibernate se contente de le valider
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+  servlet:
+    multipart:
+      max-file-size: 5MB
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: Indian/Antananarivo
+
+app:
+  jwt:
+    # En production, définir JWT_SECRET (au moins 32 caractères)
+    secret: ${JWT_SECRET:changez-moi-cette-cle-secrete-jwt-doit-faire-au-moins-64-caracteres-0123456789}
+    expiration-minutes: ${JWT_EXPIRATION_MINUTES:720}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: alpha
+    tags-sorter: alpha
+
+logging:
+  level:
+    org.flywaydb: INFO
