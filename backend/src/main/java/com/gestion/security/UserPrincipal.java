@@ -1,6 +1,7 @@
 package com.gestion.security;
 
 import com.gestion.user.Permission;
+import com.gestion.user.PermissionCodes;
 import com.gestion.user.Role;
 import com.gestion.user.User;
 import lombok.Getter;
@@ -40,9 +41,29 @@ public class UserPrincipal implements UserDetails {
         return Role.ADMIN.equals(role);
     }
 
-    /** L'administrateur possède implicitement toutes les permissions. */
+    public boolean isCashier() {
+        return Role.CAISSIER.equals(role);
+    }
+
+    /** Accès à l'interface caisse : administrateur ou caissier. */
+    public boolean canUseCashDesk() {
+        return isAdmin() || isCashier();
+    }
+
+    /**
+     * L'administrateur possède implicitement toutes les permissions ; le caissier possède
+     * implicitement celles de la caisse ; les autres sont accordées individuellement.
+     */
     public boolean hasPermission(String code) {
-        return isAdmin() || permissions.contains(code);
+        return isAdmin() || (isCashier() && PermissionCodes.CAISSIER_IMPLICIT.contains(code))
+                || permissions.contains(code);
+    }
+
+    /** Permissions réellement applicables (affichage des menus côté React). */
+    public java.util.Set<String> getEffectivePermissions() {
+        java.util.Set<String> all = new java.util.TreeSet<>(permissions);
+        if (isCashier()) all.addAll(PermissionCodes.CAISSIER_IMPLICIT);
+        return all;
     }
 
     @Override

@@ -42,7 +42,7 @@ public final class InvoiceDtos {
      */
     public record TicketResponse(CompanySettingsDto company, Long invoiceId, String invoiceNumber, String type,
                                  String status, String originalInvoiceNumber, LocalDateTime issueDate,
-                                 String saleReference, LocalDateTime saleDate, String sellerName,
+                                 String saleReference, LocalDateTime saleDate, String sellerName, String cashierName,
                                  String customerName, String customerPhone, String customerNif,
                                  List<TicketLine> lines, BigDecimal subtotal, BigDecimal lineDiscounts,
                                  BigDecimal globalDiscount, BigDecimal totalAmount, BigDecimal amountPaid,

@@ -1,12 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
-import { RequireAdmin, RequireAuth } from './routes/guards';
+import { RequireAdmin, RequireAuth, RequireCashDesk } from './routes/guards';
 import LoginPage from './pages/auth/LoginPage';
 import ProfilePage from './pages/auth/ProfilePage';
 import DashboardPage from './pages/dashboard/DashboardPage';
 import ProductsPage from './pages/products/ProductsPage';
 import CategoriesPage from './pages/categories/CategoriesPage';
 import NewSalePage from './pages/sales/NewSalePage';
+import CashierPage from './pages/sales/CashierPage';
 import SalesPage from './pages/sales/SalesPage';
 import SaleDetailPage from './pages/sales/SaleDetailPage';
 import PurchasesPage from './pages/purchases/PurchasesPage';
@@ -34,9 +35,13 @@ export default function App() {
           <Route path="customers" element={<CustomersPage />} />
           <Route path="sales" element={<SalesPage />} />
           <Route path="sales/new" element={<NewSalePage />} />
+          <Route path="sales/:id/edit" element={<NewSalePage />} />
           <Route path="sales/:id" element={<SaleDetailPage />} />
           <Route path="payments" element={<PaymentsPage />} />
           <Route path="invoices" element={<InvoicesPage />} />
+          <Route element={<RequireCashDesk />}>
+            <Route path="caisse" element={<CashierPage />} />
+          </Route>
           <Route element={<RequireAdmin />}>
             <Route path="categories" element={<CategoriesPage />} />
             <Route path="purchases" element={<PurchasesPage />} />

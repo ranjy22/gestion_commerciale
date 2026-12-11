@@ -87,7 +87,7 @@ public class CustomerService {
         return jdbcTemplate.queryForObject("""
                 SELECT COUNT(*) AS cnt, COALESCE(SUM(total_amount), 0) AS total,
                        COALESCE(SUM(amount_paid), 0) AS paid
-                FROM sales WHERE customer_id = ? AND status = 'VALIDEE'
+                FROM sales WHERE customer_id = ? AND status = 'PAYEE'
                 """, (rs, i) -> new CustomerSummary(c.getId(), c.getName(), rs.getLong("cnt"),
                 rs.getBigDecimal("total"), rs.getBigDecimal("paid"),
                 rs.getBigDecimal("total").subtract(rs.getBigDecimal("paid"))), id);
@@ -99,7 +99,7 @@ public class CustomerService {
         return jdbcTemplate.query("""
                 SELECT c.id, c.name, COUNT(s.id) AS cnt, SUM(s.total_amount) AS total, SUM(s.amount_paid) AS paid
                 FROM customers c JOIN sales s ON s.customer_id = c.id
-                WHERE s.status = 'VALIDEE'
+                WHERE s.status = 'PAYEE'
                 GROUP BY c.id, c.name
                 HAVING SUM(s.total_amount) - SUM(s.amount_paid) > 0
                 ORDER BY SUM(s.total_amount) - SUM(s.amount_paid) DESC

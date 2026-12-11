@@ -38,8 +38,13 @@ public final class ReportDtos {
     }
 
     public record SellerDashboard(BigDecimal todayRevenue, long todayCount, BigDecimal monthRevenue, long monthCount,
-                                  BigDecimal openCredits, List<DailyPoint> salesEvolution,
-                                  List<RecentSale> recentSales) {
+                                  BigDecimal openCredits, long draftOrders, long pendingOrders,
+                                  List<DailyPoint> salesEvolution, List<RecentSale> recentSales) {
+    }
+
+    public record CashierDashboard(long queueWaiting, long queueInProgress, long myInProgress, long todayCount,
+                                   BigDecimal todayRevenue, List<LabelAmount> todayByMethod,
+                                   List<RecentSale> recentSales) {
     }
 
     public record SalesReport(LocalDate from, LocalDate to, BigDecimal revenue, BigDecimal cost, BigDecimal margin,

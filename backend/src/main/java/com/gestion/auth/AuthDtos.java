@@ -18,7 +18,7 @@ public final class AuthDtos {
 
     public record MeResponse(Long id, String username, String fullName, String role, Set<String> permissions) {
         public static MeResponse from(UserPrincipal p) {
-            return new MeResponse(p.getId(), p.getUsername(), p.getFullName(), p.getRole(), p.getPermissions());
+            return new MeResponse(p.getId(), p.getUsername(), p.getFullName(), p.getRole(), p.getEffectivePermissions());
         }
     }
 

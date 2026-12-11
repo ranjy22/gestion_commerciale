@@ -12,6 +12,7 @@ public class Role {
 
     public static final String ADMIN = "ADMIN";
     public static final String VENDEUR = "VENDEUR";
+    public static final String CAISSIER = "CAISSIER";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

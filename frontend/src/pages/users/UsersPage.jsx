@@ -9,8 +9,16 @@ import Modal from '../../components/Modal';
 import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
 import Pagination from '../../components/Pagination';
+import PasswordInput from '../../components/PasswordInput';
 
-const DEFAULT_PERMS = ['CAISSE_ENCAISSER', 'FACTURE_IMPRIMER', 'CLIENT_CREER'];
+/** Permissions par défaut selon le rôle (le caissier a implicitement celles de la caisse). */
+const DEFAULT_PERMS = { VENDEUR: ['CLIENT_CREER'], CAISSIER: [], ADMIN: [] };
+/** Permissions configurables proposées pour chaque rôle. */
+const CONFIGURABLE = {
+  VENDEUR: ['VENTE_REMISE', 'VENTE_MODIFIER_PRIX', 'COMMANDE_MODIFIER', 'VENTE_ANNULER', 'CLIENT_CREER', 'CLIENT_MODIFIER'],
+  CAISSIER: ['VENTE_CREDIT', 'VENTE_REMISE', 'VENTE_MODIFIER_PRIX', 'CLIENT_MODIFIER'],
+};
+const CASHIER_IMPLICIT = 'encaisser, imprimer les tickets, créer des clients';
 
 export default function UsersPage() {
   const { user: me } = useAuth();
@@ -29,9 +37,14 @@ export default function UsersPage() {
     <>
       <div className="page-header">
         <h1>Utilisateurs</h1>
-        <button className="btn" onClick={() => setEditing({ username: '', password: '', fullName: '', email: '', phone: '', role: 'VENDEUR', permissions: DEFAULT_PERMS })}>
-          ＋ Nouveau vendeur
-        </button>
+        <div className="actions">
+          <button className="btn btn-secondary" onClick={() => setEditing({ username: '', password: '', fullName: '', email: '', phone: '', role: 'CAISSIER', permissions: DEFAULT_PERMS.CAISSIER })}>
+            ＋ Nouveau caissier
+          </button>
+          <button className="btn" onClick={() => setEditing({ username: '', password: '', fullName: '', email: '', phone: '', role: 'VENDEUR', permissions: DEFAULT_PERMS.VENDEUR })}>
+            ＋ Nouveau vendeur
+          </button>
+        </div>
       </div>
       <div className="tabs">
         <button className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>Comptes</button>
@@ -48,8 +61,13 @@ export default function UsersPage() {
                     <td><strong>{u.fullName}</strong>{u.phone && <div className="muted">{u.phone}</div>}</td>
                     <td>{u.username}</td>
                     <td><Badge kind={u.role === 'ADMIN' ? 'info' : 'neutral'} text={label(u.role)} /></td>
-                    <td style={{ maxWidth: 300 }}>{u.role === 'ADMIN' ? <span className="muted">Toutes</span>
-                      : u.permissions.map((p) => perms.data?.find((x) => x.code === p)?.libelle || p).join(', ') || <span className="muted">Aucune</span>}</td>
+                    <td style={{ maxWidth: 300 }}>{u.role === 'ADMIN' ? <span className="muted">Toutes</span> : (
+                      <>
+                        {u.role === 'CAISSIER' && <div className="muted">Caisse ({CASHIER_IMPLICIT})</div>}
+                        {u.permissions.map((p) => perms.data?.find((x) => x.code === p)?.libelle || p).join(', ')
+                          || (u.role === 'VENDEUR' && <span className="muted">Aucune</span>)}
+                      </>
+                    )}</td>
                     <td>{dateTime(u.lastLoginAt) || <span className="muted">Jamais</span>}</td>
                     <td>{u.active ? <Badge kind="ok" text="Actif" /> : <Badge kind="bad" text="Désactivé" />}</td>
                     <td className="actions">
@@ -100,17 +118,29 @@ function UserForm({ user, permissions, onClose, onSaved }) {
         <button className="btn" disabled={!f.fullName || (isNew && (!f.username || (f.password || '').length < 8))} onClick={save}>Enregistrer</button></>}>
       <div className="form-grid">
         {isNew && <div className="field"><label htmlFor="u-un">Identifiant *</label><input id="u-un" value={f.username} onChange={set('username')} /></div>}
-        {isNew && <div className="field"><label htmlFor="u-pw">Mot de passe * (8 caractères min.)</label><input id="u-pw" type="password" value={f.password} onChange={set('password')} /></div>}
+        {isNew && (
+          <div className="field"><label htmlFor="u-pw">Mot de passe * (8 caractères min.)</label>
+            <PasswordInput id="u-pw" autoComplete="new-password" value={f.password} onChange={set('password')} />
+            {f.password && f.password.length < 8 && <small className="danger">Encore {8 - f.password.length} caractère(s) minimum</small>}
+          </div>
+        )}
         <div className="field"><label htmlFor="u-fn">Nom complet *</label><input id="u-fn" value={f.fullName} onChange={set('fullName')} /></div>
         <div className="field"><label htmlFor="u-rl">Rôle</label>
-          <select id="u-rl" value={f.role} onChange={set('role')}><option value="VENDEUR">Vendeur</option><option value="ADMIN">Administrateur</option></select></div>
+          <select id="u-rl" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value, permissions: DEFAULT_PERMS[e.target.value] })}>
+            <option value="VENDEUR">Vendeur (prise de commandes)</option>
+            <option value="CAISSIER">Caissier (encaissement)</option>
+            <option value="ADMIN">Administrateur</option>
+          </select></div>
         <div className="field"><label htmlFor="u-em">Email</label><input id="u-em" value={f.email || ''} onChange={set('email')} /></div>
         <div className="field"><label htmlFor="u-ph">Téléphone</label><input id="u-ph" value={f.phone || ''} onChange={set('phone')} /></div>
       </div>
-      {f.role === 'VENDEUR' ? (
+      {CONFIGURABLE[f.role] ? (
         <div className="mt">
-          <h3>Permissions du vendeur</h3>
-          {permissions.map((p) => (
+          <h3>Permissions {f.role === 'CAISSIER' ? 'du caissier' : 'du vendeur'}</h3>
+          {f.role === 'CAISSIER'
+            ? <div className="alert alert-info">Le caissier peut toujours : {CASHIER_IMPLICIT}.</div>
+            : <div className="alert alert-info">Le vendeur prend les commandes et les transmet à la caisse ; il ne confirme jamais de paiement.</div>}
+          {permissions.filter((p) => CONFIGURABLE[f.role].includes(p.code)).map((p) => (
             <label key={p.code} className="checkbox" style={{ marginBottom: 6 }}>
               <input type="checkbox" checked={f.permissions.includes(p.code)} onChange={() => togglePerm(p.code)} />
               <span><strong>{p.libelle}</strong> <span className="muted">— {p.description}</span></span>
@@ -134,7 +164,7 @@ function ResetPassword({ user, onClose }) {
       footer={<><button className="btn btn-secondary" onClick={onClose}>Annuler</button>
         <button className="btn" disabled={pw.length < 8} onClick={save}>Réinitialiser</button></>}>
       <div className="field"><label htmlFor="rp">Nouveau mot de passe (8 caractères min.)</label>
-        <input id="rp" type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} /></div>
+        <PasswordInput id="rp" autoFocus autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
     </Modal>
   );
 }

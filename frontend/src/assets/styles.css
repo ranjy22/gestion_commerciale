@@ -95,6 +95,16 @@ input, select, textarea {
 }
 input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-soft); border-color: var(--primary); }
 textarea { min-height: 70px; resize: vertical; }
+/* Champ mot de passe avec bouton œil (afficher / masquer) */
+.password-field { position: relative; }
+.password-field input { padding-right: 42px; }
+.password-toggle {
+  position: absolute; top: 50%; right: 4px; transform: translateY(-50%);
+  display: flex; align-items: center; justify-content: center; width: 34px; height: 30px;
+  background: none; border: none; border-radius: 4px; cursor: pointer; color: var(--text-2);
+}
+.password-toggle:hover { color: var(--primary); background: var(--primary-soft); }
+.password-toggle:focus-visible { outline: 2px solid var(--primary); }
 .checkbox { display: flex; align-items: center; gap: 8px; font-weight: 400 !important; color: var(--text) !important; }
 .checkbox input { width: auto; }
 .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
@@ -163,6 +173,18 @@ textarea { min-height: 70px; resize: vertical; }
 .product-tile .name { font-weight: 600; margin-bottom: 4px; }
 .product-tile .price { color: var(--primary); font-weight: 700; }
 .product-tile .stock { color: var(--muted); font-size: 12px; }
+/* Caisse : file d'attente des commandes */
+.queue { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; }
+.queue-item { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: #fff; }
+.queue-item.selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.queue-item.locked { background: #f6f7f9; }
+.queue-total { font-variant-numeric: tabular-nums; }
+.mt-sm { margin-top: 6px; }
+.method-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-box { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+.pay-box .cart-total { text-align: left; }
+.pay-box-ok { background: var(--ok-soft); border-color: transparent; }
+.pay-box-bad { background: var(--bad-soft); border-color: transparent; }
 .cart-total { font-size: 26px; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .totals-row { display: flex; justify-content: space-between; padding: 4px 0; }
 .qty-input { width: 80px; text-align: right; }
@@ -186,7 +208,16 @@ textarea { min-height: 70px; resize: vertical; }
 
 /* ---------- Connexion ---------- */
 .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #14213d, #1c5cab); padding: 16px; }
-.login-card { background: #fff; border-radius: 12px; padding: 32px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.login-card {
+  position: relative; isolation: isolate; overflow: hidden;
+  background: #fff; border-radius: 12px; padding: 32px; width: 100%; max-width: 380px; box-shadow: 0 20px 60px rgba(0,0,0,.3);
+}
+/* Image de fond du formulaire, atténuée par l'opacité (le contenu reste au-dessus et lisible) */
+.login-card::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--login-bg) center / cover no-repeat;
+  opacity: var(--login-bg-opacity, 0.18);
+}
 .login-card h1 { margin-bottom: 4px; }
 .login-card p { color: var(--text-2); margin-top: 0; }
 

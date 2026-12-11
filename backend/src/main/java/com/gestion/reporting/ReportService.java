@@ -37,9 +37,9 @@ public class ReportService {
     @Transactional(readOnly = true)
     public AdminDashboard adminDashboard(LocalDate from, LocalDate to) {
         DateRange r = DateRange.of(from, to);
-        BigDecimal revenue = sum("SELECT COALESCE(SUM(total_amount), 0) FROM sales WHERE status = 'VALIDEE' "
+        BigDecimal revenue = sum("SELECT COALESCE(SUM(total_amount), 0) FROM sales WHERE status = 'PAYEE' "
                 + "AND sale_date >= ? AND sale_date < ?", r.start(), r.end());
-        long count = count("SELECT COUNT(*) FROM sales WHERE status = 'VALIDEE' AND sale_date >= ? AND sale_date < ?",
+        long count = count("SELECT COUNT(*) FROM sales WHERE status = 'PAYEE' AND sale_date >= ? AND sale_date < ?",
                 r.start(), r.end());
         BigDecimal cost = costOfSales(r);
         BigDecimal purchases = sum("SELECT COALESCE(SUM(total_amount), 0) FROM purchases WHERE status IN " + ENGAGED
@@ -53,10 +53,10 @@ public class ReportService {
         long outOfStock = count("SELECT COUNT(*) FROM products WHERE active AND quantity <= 0");
         long lowStock = count("SELECT COUNT(*) FROM products WHERE active AND quantity <= min_stock");
         BigDecimal customerDebts = sum("SELECT COALESCE(SUM(total_amount - amount_paid), 0) FROM sales "
-                + "WHERE status = 'VALIDEE'");
+                + "WHERE status = 'PAYEE'");
         BigDecimal supplierDebts = sum("SELECT COALESCE(SUM(total_amount - amount_paid), 0) FROM purchases "
                 + "WHERE status IN " + ENGAGED);
-        long pendingCancel = count("SELECT COUNT(*) FROM sales WHERE cancel_requested AND status = 'VALIDEE'");
+        long pendingCancel = count("SELECT COUNT(*) FROM sales WHERE cancel_requested AND status = 'PAYEE'");
 
         List<StockAlert> alerts = jdbc.query("""
                 SELECT id, name, sku, quantity, min_stock, unit FROM products
@@ -77,31 +77,57 @@ public class ReportService {
         LocalDate today = LocalDate.now();
         DateRange day = DateRange.of(today, today);
         DateRange month = DateRange.of(today.withDayOfMonth(1), today);
-        String base = "FROM sales WHERE status = 'VALIDEE' AND seller_id = ? AND sale_date >= ? AND sale_date < ?";
+        String base = "FROM sales WHERE status = 'PAYEE' AND seller_id = ? AND sale_date >= ? AND sale_date < ?";
         BigDecimal todayRevenue = sum("SELECT COALESCE(SUM(total_amount), 0) " + base, sellerId, day.start(), day.end());
         long todayCount = count("SELECT COUNT(*) " + base, sellerId, day.start(), day.end());
         BigDecimal monthRevenue = sum("SELECT COALESCE(SUM(total_amount), 0) " + base, sellerId, month.start(), month.end());
         long monthCount = count("SELECT COUNT(*) " + base, sellerId, month.start(), month.end());
         BigDecimal credits = sum("SELECT COALESCE(SUM(total_amount - amount_paid), 0) FROM sales "
-                + "WHERE status = 'VALIDEE' AND seller_id = ?", sellerId);
+                + "WHERE status = 'PAYEE' AND seller_id = ?", sellerId);
+        long drafts = count("SELECT COUNT(*) FROM sales WHERE seller_id = ? AND status = 'BROUILLON'", sellerId);
+        long pending = count("SELECT COUNT(*) FROM sales WHERE seller_id = ? AND status IN ('EN_ATTENTE', 'EN_COURS_PAIEMENT')",
+                sellerId);
         List<RecentSale> recent = jdbc.query(RECENT_SALES_SQL + " WHERE s.seller_id = ? ORDER BY s.id DESC LIMIT 8",
                 RECENT_SALE, sellerId);
-        return new SellerDashboard(todayRevenue, todayCount, monthRevenue, monthCount, credits,
+        return new SellerDashboard(todayRevenue, todayCount, monthRevenue, monthCount, credits, drafts, pending,
                 evolution(DateRange.of(today.minusDays(13), today), sellerId), recent);
+    }
+
+    /** Tableau de bord du caissier : file d'attente et encaissements du jour. */
+    @Transactional(readOnly = true)
+    public CashierDashboard cashierDashboard() {
+        Long cashierId = SecurityUtils.currentUser().getId();
+        DateRange day = DateRange.of(LocalDate.now(), LocalDate.now());
+        long waiting = count("SELECT COUNT(*) FROM sales WHERE status = 'EN_ATTENTE'");
+        long inProgress = count("SELECT COUNT(*) FROM sales WHERE status = 'EN_COURS_PAIEMENT'");
+        long mine = count("SELECT COUNT(*) FROM sales WHERE status = 'EN_COURS_PAIEMENT' AND cashier_id = ?", cashierId);
+        String base = "FROM sales WHERE status = 'PAYEE' AND cashier_id = ? AND paid_at >= ? AND paid_at < ?";
+        long todayCount = count("SELECT COUNT(*) " + base, cashierId, day.start(), day.end());
+        BigDecimal todayRevenue = sum("SELECT COALESCE(SUM(total_amount), 0) " + base, cashierId, day.start(), day.end());
+        List<LabelAmount> byMethod = jdbc.query("""
+                SELECT m.name AS label, COUNT(*) AS cnt,
+                       SUM(CASE WHEN p.direction = 'ENCAISSEMENT' THEN p.amount ELSE -p.amount END) AS amount
+                FROM payments p JOIN payment_methods m ON m.id = p.payment_method_id
+                WHERE p.status = 'VALIDE' AND p.created_by = ? AND p.payment_date >= ? AND p.payment_date < ?
+                GROUP BY m.name ORDER BY amount DESC
+                """, LABEL_AMOUNT, cashierId, day.start(), day.end());
+        List<RecentSale> recent = jdbc.query(RECENT_SALES_SQL + " WHERE s.cashier_id = ? AND s.status IN ('PAYEE', 'REMBOURSEE')"
+                + " ORDER BY s.paid_at DESC LIMIT 8", RECENT_SALE, cashierId);
+        return new CashierDashboard(waiting, inProgress, mine, todayCount, todayRevenue, byMethod, recent);
     }
 
     @Transactional(readOnly = true)
     public SalesReport salesReport(LocalDate from, LocalDate to) {
         DateRange r = DateRange.of(from, to);
-        BigDecimal revenue = sum("SELECT COALESCE(SUM(total_amount), 0) FROM sales WHERE status = 'VALIDEE' "
+        BigDecimal revenue = sum("SELECT COALESCE(SUM(total_amount), 0) FROM sales WHERE status = 'PAYEE' "
                 + "AND sale_date >= ? AND sale_date < ?", r.start(), r.end());
         BigDecimal discounts = sum("""
                 SELECT COALESCE(SUM(s.discount_amount), 0)
                      + COALESCE((SELECT SUM(si.discount_amount) FROM sale_items si JOIN sales x ON x.id = si.sale_id
-                                 WHERE x.status = 'VALIDEE' AND x.sale_date >= ? AND x.sale_date < ?), 0)
-                FROM sales s WHERE s.status = 'VALIDEE' AND s.sale_date >= ? AND s.sale_date < ?
+                                 WHERE x.status = 'PAYEE' AND x.sale_date >= ? AND x.sale_date < ?), 0)
+                FROM sales s WHERE s.status = 'PAYEE' AND s.sale_date >= ? AND s.sale_date < ?
                 """, r.start(), r.end(), r.start(), r.end());
-        long count = count("SELECT COUNT(*) FROM sales WHERE status = 'VALIDEE' AND sale_date >= ? AND sale_date < ?",
+        long count = count("SELECT COUNT(*) FROM sales WHERE status = 'PAYEE' AND sale_date >= ? AND sale_date < ?",
                 r.start(), r.end());
         long cancelled = count("SELECT COUNT(*) FROM sales WHERE status = 'ANNULEE' AND sale_date >= ? AND sale_date < ?",
                 r.start(), r.end());
@@ -111,7 +137,7 @@ public class ReportService {
                 SELECT COALESCE(c.name, 'Sans catégorie') AS label, COUNT(DISTINCT s.id) AS cnt, SUM(si.line_total) AS amount
                 FROM sale_items si JOIN sales s ON s.id = si.sale_id
                 JOIN products p ON p.id = si.product_id LEFT JOIN categories c ON c.id = p.category_id
-                WHERE s.status = 'VALIDEE' AND s.sale_date >= ? AND s.sale_date < ?
+                WHERE s.status = 'PAYEE' AND s.sale_date >= ? AND s.sale_date < ?
                 GROUP BY COALESCE(c.name, 'Sans catégorie') ORDER BY amount DESC
                 """, LABEL_AMOUNT, r.start(), r.end());
         List<LabelAmount> byMethod = jdbc.query("""
@@ -133,7 +159,7 @@ public class ReportService {
     private BigDecimal costOfSales(DateRange r) {
         return sum("""
                 SELECT COALESCE(SUM(si.quantity * si.unit_cost), 0) FROM sale_items si JOIN sales s ON s.id = si.sale_id
-                WHERE s.status = 'VALIDEE' AND s.sale_date >= ? AND s.sale_date < ?
+                WHERE s.status = 'PAYEE' AND s.sale_date >= ? AND s.sale_date < ?
                 """, r.start(), r.end()).setScale(2, RoundingMode.HALF_UP);
     }
 
@@ -142,7 +168,7 @@ public class ReportService {
                 SELECT si.product_id, MAX(si.product_name) AS name, MAX(si.product_sku) AS sku,
                        SUM(si.quantity) AS qty, SUM(si.line_total) AS revenue
                 FROM sale_items si JOIN sales s ON s.id = si.sale_id
-                WHERE s.status = 'VALIDEE' AND s.sale_date >= ? AND s.sale_date < ?
+                WHERE s.status = 'PAYEE' AND s.sale_date >= ? AND s.sale_date < ?
                 GROUP BY si.product_id ORDER BY qty DESC, revenue DESC LIMIT ?
                 """, (rs, i) -> new TopProduct(rs.getLong("product_id"), rs.getString("name"), rs.getString("sku"),
                 rs.getBigDecimal("qty"), rs.getBigDecimal("revenue")), r.start(), r.end(), limit);
@@ -154,7 +180,7 @@ public class ReportService {
         return jdbc.query("""
                 SELECT d::date AS day, COALESCE(SUM(s.total_amount), 0) AS revenue, COUNT(s.id) AS cnt
                 FROM generate_series(?::date, ?::date, interval '1 day') d
-                LEFT JOIN sales s ON s.status = 'VALIDEE' AND s.sale_date >= d AND s.sale_date < d + interval '1 day'
+                LEFT JOIN sales s ON s.status = 'PAYEE' AND s.sale_date >= d AND s.sale_date < d + interval '1 day'
                 """ + sellerFilter + """
                  GROUP BY d ORDER BY d
                 """, (rs, i) -> new DailyPoint(rs.getDate("day").toLocalDate(), rs.getBigDecimal("revenue"),
@@ -165,7 +191,7 @@ public class ReportService {
         return jdbc.query("""
                 SELECT u.full_name AS label, COUNT(s.id) AS cnt, SUM(s.total_amount) AS amount
                 FROM sales s JOIN users u ON u.id = s.seller_id
-                WHERE s.status = 'VALIDEE' AND s.sale_date >= ? AND s.sale_date < ?
+                WHERE s.status = 'PAYEE' AND s.sale_date >= ? AND s.sale_date < ?
                 GROUP BY u.full_name ORDER BY amount DESC
                 """, LABEL_AMOUNT, r.start(), r.end());
     }

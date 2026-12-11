@@ -33,7 +33,7 @@ export default function PaymentsPage() {
 
   return (
     <>
-      <div className="page-header"><h1>{isAdmin ? 'Paiements' : 'Mes paiements et reçus'}</h1></div>
+      <div className="page-header"><h1>{isAdmin ? 'Paiements' : 'Mes encaissements et reçus'}</h1></div>
       {isAdmin && summary.data && (
         <div className="grid grid-3 mb">
           <div className="stat"><div className="stat-label">Encaissements</div><div className="stat-value">{money(totals('ENCAISSEMENT'))}</div>

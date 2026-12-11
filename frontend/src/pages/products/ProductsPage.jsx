@@ -104,7 +104,8 @@ export default function ProductsPage() {
                     <td>{p.categoryName}</td>
                     {isAdmin && <td className="num">{money(p.purchasePrice)}</td>}
                     <td className="num">{money(p.salePrice)}</td>
-                    <td className="num">{qty(p.quantity)} {p.unit}</td>
+                    <td className="num">{qty(p.quantity)} {p.unit}
+                      {Number(p.reservedQuantity) > 0 && <div className="muted">dont {qty(p.reservedQuantity)} réservé · dispo {qty(p.availableQuantity)}</div>}</td>
                     <td>
                       {!p.active ? <Badge kind="neutral" text="Inactif" />
                         : Number(p.quantity) <= 0 ? <Badge kind="bad" text="⛔ Rupture" />

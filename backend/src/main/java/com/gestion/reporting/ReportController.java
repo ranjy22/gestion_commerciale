@@ -1,6 +1,7 @@
 package com.gestion.reporting;
 
 import com.gestion.reporting.ReportDtos.AdminDashboard;
+import com.gestion.reporting.ReportDtos.CashierDashboard;
 import com.gestion.reporting.ReportDtos.SalesReport;
 import com.gestion.reporting.ReportDtos.SellerDashboard;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,6 +33,12 @@ public class ReportController {
     @GetMapping("/dashboard/seller")
     public SellerDashboard sellerDashboard() {
         return reportService.sellerDashboard();
+    }
+
+    @GetMapping("/dashboard/cashier")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CAISSIER')")
+    public CashierDashboard cashierDashboard() {
+        return reportService.cashierDashboard();
     }
 
     @GetMapping("/sales")

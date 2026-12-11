@@ -10,7 +10,7 @@ import Badge from '../../components/Badge';
 import PrintTicketModal from '../../components/PrintTicketModal';
 
 export default function InvoicesPage() {
-  const { isAdmin, can } = useAuth();
+  const { isAdmin, can, canCashDesk } = useAuth();
   const [f, setF] = useState({ search: '', type: '', status: '', from: '', to: '', page: 0 });
   const search = useDebounce(f.search);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
@@ -20,7 +20,7 @@ export default function InvoicesPage() {
 
   return (
     <>
-      <div className="page-header"><h1>{isAdmin ? 'Factures et avoirs' : 'Mes factures'}</h1></div>
+      <div className="page-header"><h1>{canCashDesk ? 'Factures, tickets et avoirs' : 'Mes factures'}</h1></div>
       <div className="card">
         <div className="filters">
           <div className="field"><label htmlFor="i1">Recherche</label>
@@ -36,7 +36,7 @@ export default function InvoicesPage() {
         </div>
         <Loader loading={loading && !data} error={error}>
           <table>
-            <thead><tr><th>Numéro</th><th>Type</th><th>Date</th><th>Vente</th><th>Client</th>{isAdmin && <th>Vendeur</th>}
+            <thead><tr><th>Numéro</th><th>Type</th><th>Date</th><th>Vente</th><th>Client</th>{canCashDesk && <th>Vendeur</th>}
               <th className="num">Montant</th><th className="num">Reste</th><th>Statut</th><th className="num">Impr.</th><th /></tr></thead>
             <tbody>
               {data?.content.length === 0 && <tr><td colSpan={11} className="empty">Aucune facture</td></tr>}
@@ -46,7 +46,7 @@ export default function InvoicesPage() {
                   <td><Badge value={i.type} /></td><td>{dateTime(i.issueDate)}</td>
                   <td><Link to={`/sales/${i.saleId}`}>{i.saleReference}</Link></td>
                   <td>{i.customerName || <span className="muted">Client comptant</span>}</td>
-                  {isAdmin && <td>{i.sellerName}</td>}
+                  {canCashDesk && <td>{i.sellerName}</td>}
                   <td className="num">{money(i.totalAmount)}</td>
                   <td className="num">{i.type === 'FACTURE' && i.status === 'EMISE' && Number(i.balance) > 0 ? money(i.balance) : '—'}</td>
                   <td><Badge value={i.status} /></td>

@@ -46,6 +46,10 @@ public class Product {
     @Column(nullable = false, precision = 15, scale = 3)
     private BigDecimal quantity = BigDecimal.ZERO;
 
+    /** Quantité réservée par les commandes transmises à la caisse et non encore payées. */
+    @Column(name = "reserved_quantity", nullable = false, precision = 15, scale = 3)
+    private BigDecimal reservedQuantity = BigDecimal.ZERO;
+
     @Column(name = "min_stock", nullable = false, precision = 15, scale = 3)
     private BigDecimal minStock = BigDecimal.ZERO;
 
@@ -70,6 +74,11 @@ public class Product {
     @PreUpdate
     void onUpdate() {
         updatedAt = LocalDateTime.now();
+    }
+
+    /** Stock disponible à la vente = stock physique - réservations. */
+    public BigDecimal getAvailableQuantity() {
+        return quantity.subtract(reservedQuantity).max(BigDecimal.ZERO);
     }
 
     public boolean isLowStock() {

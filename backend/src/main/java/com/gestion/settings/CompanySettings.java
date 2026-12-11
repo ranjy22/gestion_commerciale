@@ -44,6 +44,10 @@ public class CompanySettings {
     @Column(name = "ticket_footer")
     private String ticketFooter;
 
+    /** Durée (minutes) pendant laquelle le stock d'une commande transmise reste réservé. */
+    @Column(name = "reservation_minutes", nullable = false)
+    private Integer reservationMinutes = 30;
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
 

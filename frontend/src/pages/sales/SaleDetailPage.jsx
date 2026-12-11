@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
@@ -14,7 +14,8 @@ import PaymentDialog from '../payments/PaymentDialog';
 
 export default function SaleDetailPage() {
   const { id } = useParams();
-  const { isAdmin, can, user } = useAuth();
+  const navigate = useNavigate();
+  const { isAdmin, can, canCashDesk, user } = useAuth();
   const toast = useToast();
   const { data: d, loading, error, reload } = useAsync(() => salesApi.get(id), [id]);
   const [dialog, setDialog] = useState(null);
@@ -23,54 +24,86 @@ export default function SaleDetailPage() {
   const act = (fn, msg) => async (reason) => {
     try { await fn(reason); toast(msg); setDialog(null); reload(); } catch (e) { toast(errorMessage(e), 'error'); }
   };
+  const submit = async () => {
+    try { await salesApi.submit(id); toast('Commande transmise à la caisse'); reload(); } catch (e) { toast(errorMessage(e), 'error'); }
+  };
 
   return (
     <Loader loading={loading && !d} error={error}>
       {d && (() => {
         const s = d.sale;
-        const active = s.status === 'VALIDEE';
         const own = s.sellerId === user.id;
-        const canCancel = active && (isAdmin || (own && can('VENTE_ANNULER')));
+        const isDraft = s.status === 'BROUILLON';
+        const isWaiting = s.status === 'EN_ATTENTE';
+        const atCashDesk = s.status === 'EN_ATTENTE' || s.status === 'EN_COURS_PAIEMENT';
+        const isPaid = s.status === 'PAYEE';
+        const canEdit = (own || isAdmin) && (isDraft || (isWaiting && can('COMMANDE_MODIFIER')));
+        const canCancel = (isDraft || isWaiting) ? (own || isAdmin || canCashDesk) : (s.status === 'EN_COURS_PAIEMENT' && canCashDesk);
+        const canRefund = isPaid && (isAdmin || (own && can('VENTE_ANNULER')));
+        const canPrint = canCashDesk || can('FACTURE_IMPRIMER');
         return (
           <>
             <div className="page-header">
               <div>
-                <h1>Vente {s.reference}</h1>
-                <div className="muted">{dateTime(s.saleDate)} · Vendeur : {s.sellerName}</div>
+                <h1>Commande {s.reference} <Badge value={s.status} /></h1>
+                <div className="muted">
+                  Vendeur : {s.sellerName}
+                  {s.submittedAt && <> · transmise le {dateTime(s.submittedAt)}</>}
+                  {s.cashierName && <> · Caissier : {s.cashierName}</>}
+                  {s.paidAt && <> · payée le {dateTime(s.paidAt)}</>}
+                </div>
               </div>
               <div className="actions">
                 <Link className="btn btn-secondary" to="/sales">← Retour</Link>
-                {can('FACTURE_IMPRIMER') && d.invoices.map((inv) => (
+                {canEdit && <Link className="btn btn-secondary" to={`/sales/${s.id}/edit`}>Modifier</Link>}
+                {isDraft && (own || isAdmin) && <button className="btn" onClick={submit}>Transmettre à la caisse</button>}
+                {atCashDesk && canCashDesk && (
+                  <button className="btn btn-success" onClick={() => navigate(`/caisse?order=${s.id}`)}>Ouvrir en caisse</button>
+                )}
+                {canPrint && d.invoices.map((inv) => (
                   <button key={inv.id} className="btn btn-secondary" onClick={() => setTicket(inv.id)}>
-                    🖨 {inv.type === 'AVOIR' ? 'Avoir' : 'Facture'} {inv.number}
+                    🖨 {inv.type === 'AVOIR' ? 'Avoir' : 'Ticket'} {inv.number}
                   </button>
                 ))}
-                {active && Number(s.balance) > 0 && can('CAISSE_ENCAISSER') && (isAdmin || own) && (
+                {isPaid && Number(s.balance) > 0 && canCashDesk && (
                   <button className="btn btn-success" onClick={() => setDialog('pay')}>Encaisser le solde</button>
                 )}
-                {canCancel && <button className="btn btn-danger" onClick={() => setDialog('cancel')}>Annuler la vente</button>}
-                {active && !canCancel && own && !s.cancelRequested && (
+                {canCancel && <button className="btn btn-danger" onClick={() => setDialog('cancel')}>Annuler la commande</button>}
+                {canRefund && <button className="btn btn-danger" onClick={() => setDialog('refund')}>Rembourser</button>}
+                {isPaid && !canRefund && own && !s.cancelRequested && (
                   <button className="btn btn-secondary" onClick={() => setDialog('request')}>Demander l'annulation</button>
                 )}
-                {isAdmin && s.cancelRequested && active && (
+                {isAdmin && s.cancelRequested && isPaid && (
                   <button className="btn btn-secondary" onClick={() => setDialog('reject')}>Refuser la demande</button>
                 )}
               </div>
             </div>
 
-            {s.cancelRequested && active && (
+            {isDraft && <div className="alert alert-info">Brouillon : la commande n'est pas encore visible par la caisse.</div>}
+            {isWaiting && (
+              <div className="alert alert-warn">
+                En attente à la caisse.{' '}
+                {s.stockReserved ? <>Stock réservé jusqu'au {dateTime(s.reservationExpiresAt)}.</>
+                  : <>La réservation du stock a expiré : la disponibilité sera revérifiée à l'encaissement.</>}
+              </div>
+            )}
+            {s.status === 'EN_COURS_PAIEMENT' && <div className="alert alert-info">En cours d'encaissement par {s.cashierName}.</div>}
+            {s.cancelRequested && isPaid && (
               <div className="alert alert-warn">⚠ Annulation demandée par {d.cancelRequestedBy} le {dateTime(d.cancelRequestedAt)} : « {d.cancelRequestReason} »</div>
             )}
-            {!active && (
-              <div className="alert alert-error">Vente annulée le {dateTime(d.cancelledAt)} par {d.cancelledBy} : « {d.cancelReason} ». Le stock a été réintégré et les encaissements remboursés (avoir émis).</div>
+            {s.status === 'ANNULEE' && (
+              <div className="alert alert-error">Commande annulée le {dateTime(d.cancelledAt)} par {d.cancelledBy} : « {d.cancelReason} ».</div>
+            )}
+            {s.status === 'REMBOURSEE' && (
+              <div className="alert alert-error">Vente remboursée le {dateTime(d.cancelledAt)} par {d.cancelledBy} : « {d.cancelReason} ». Stock réintégré, avoir émis.</div>
             )}
 
             <div className="grid grid-4 mb">
-              <div className="stat"><div className="stat-label">Total</div><div className="stat-value">{money(s.totalAmount)}</div></div>
+              <div className="stat"><div className="stat-label">Montant total</div><div className="stat-value">{money(s.totalAmount)}</div></div>
               <div className="stat"><div className="stat-label">Payé</div><div className="stat-value">{money(s.amountPaid)}</div></div>
-              <div className="stat"><div className="stat-label">Reste à payer</div><div className="stat-value">{money(active ? s.balance : 0)}</div></div>
-              <div className="stat"><div className="stat-label">Statut</div><div className="stat-value" style={{ fontSize: 16 }}>
-                <Badge value={s.status} /> {active && <Badge value={s.paymentStatus} />}</div></div>
+              <div className="stat"><div className="stat-label">Reste à payer</div><div className="stat-value">{money(isPaid ? s.balance : 0)}</div></div>
+              <div className="stat"><div className="stat-label">Paiement</div><div className="stat-value" style={{ fontSize: 16 }}>
+                {isPaid || s.status === 'REMBOURSEE' ? <Badge value={s.paymentStatus} /> : <span className="muted">Non encaissée</span>}</div></div>
             </div>
 
             <div className="card">
@@ -98,30 +131,36 @@ export default function SaleDetailPage() {
               {d.notes && <p className="muted">Note : {d.notes}</p>}
             </div>
 
-            <div className="card">
-              <h2>Paiements</h2>
-              {d.payments.length === 0 ? <div className="empty">Aucun paiement</div> : (
-                <table>
-                  <thead><tr><th>Reçu</th><th>Date</th><th>Type</th><th>Mode</th><th>Réf.</th><th className="num">Montant</th><th>Statut</th><th /></tr></thead>
-                  <tbody>
-                    {d.payments.map((p) => (
-                      <tr key={p.id}>
-                        <td>{p.reference}</td><td>{dateTime(p.paymentDate)}</td><td><Badge value={p.direction} /></td>
-                        <td>{p.paymentMethodName}</td><td>{p.transactionRef}</td>
-                        <td className="num">{money(p.amount)}</td><td><Badge value={p.status} /></td>
-                        <td className="actions">{can('FACTURE_IMPRIMER') && (
-                          <button className="btn btn-secondary btn-sm" onClick={() => setTicket({ paymentId: p.id })}>🖨 Reçu</button>)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
-              {d.amountTendered && <p className="muted">Montant remis : {money(d.amountTendered)} · Monnaie rendue : {money(d.changeDue)}</p>}
-            </div>
+            {(isPaid || s.status === 'REMBOURSEE') && (
+              <div className="card">
+                <h2>Paiements</h2>
+                {d.payments.length === 0 ? <div className="empty">Aucun paiement</div> : (
+                  <table>
+                    <thead><tr><th>Reçu</th><th>Date</th><th>Type</th><th>Mode</th><th>Caissier</th><th className="num">Montant</th><th>Statut</th><th /></tr></thead>
+                    <tbody>
+                      {d.payments.map((p) => (
+                        <tr key={p.id}>
+                          <td>{p.reference}</td><td>{dateTime(p.paymentDate)}</td><td><Badge value={p.direction} /></td>
+                          <td>{p.paymentMethodName}{p.transactionRef && <div className="muted">{p.transactionRef}</div>}</td>
+                          <td>{p.createdByName}</td>
+                          <td className="num">{money(p.amount)}</td><td><Badge value={p.status} /></td>
+                          <td className="actions">{canPrint && (
+                            <button className="btn btn-secondary btn-sm" onClick={() => setTicket({ paymentId: p.id })}>🖨 Reçu</button>)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {d.amountTendered && <p className="muted">Montant reçu : {money(d.amountTendered)} · Monnaie rendue : {money(d.changeDue)}</p>}
+              </div>
+            )}
 
-            {dialog === 'cancel' && <ReasonDialog title="Annuler la vente" danger confirmLabel="Annuler la vente"
-              message="Le stock sera réintégré, les encaissements remboursés et un avoir sera émis. Cette opération est historisée."
-              onClose={() => setDialog(null)} onConfirm={act((r) => salesApi.cancel(id, r), 'Vente annulée')} />}
+            {dialog === 'cancel' && <ReasonDialog title="Annuler la commande" danger confirmLabel="Annuler la commande"
+              message="La commande n'est pas payée : le stock réservé sera libéré. L'annulation est historisée."
+              onClose={() => setDialog(null)} onConfirm={act((r) => salesApi.cancel(id, r), 'Commande annulée')} />}
+            {dialog === 'refund' && <ReasonDialog title="Rembourser la vente" danger confirmLabel="Rembourser"
+              message="Le stock sera réintégré, les encaissements remboursés et un avoir sera émis. La vente est conservée (statut Remboursée)."
+              onClose={() => setDialog(null)} onConfirm={act((r) => salesApi.refund(id, r), 'Vente remboursée')} />}
             {dialog === 'request' && <ReasonDialog title="Demander l'annulation" confirmLabel="Envoyer la demande"
               message="La demande sera transmise à l'administrateur."
               onClose={() => setDialog(null)} onConfirm={act((r) => salesApi.requestCancel(id, r), 'Demande envoyée')} />}

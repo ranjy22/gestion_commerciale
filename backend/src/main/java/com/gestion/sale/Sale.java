@@ -38,7 +38,28 @@ public class Sale {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private SaleStatus status = SaleStatus.VALIDEE;
+    private SaleStatus status = SaleStatus.BROUILLON;
+
+    /** Caissier ayant pris en charge / encaissé la commande (traçabilité). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "cashier_id")
+    private User cashier;
+
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
+    @Column(name = "taken_at")
+    private LocalDateTime takenAt;
+
+    @Column(name = "paid_at")
+    private LocalDateTime paidAt;
+
+    /** Vrai tant que les quantités de la commande sont réservées dans products.reserved_quantity. */
+    @Column(name = "stock_reserved", nullable = false)
+    private boolean stockReserved = false;
+
+    @Column(name = "reservation_expires_at")
+    private LocalDateTime reservationExpiresAt;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status", nullable = false, length = 20)

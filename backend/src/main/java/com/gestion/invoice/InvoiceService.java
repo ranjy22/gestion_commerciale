@@ -85,7 +85,8 @@ public class InvoiceService {
         Specification<Invoice> spec = (root, q, cb) -> {
             List<Predicate> p = new ArrayList<>();
             Join<Invoice, Sale> sale = root.join("sale");
-            if (!user.isAdmin()) p.add(cb.equal(sale.get("seller").get("id"), user.getId()));
+            // Le vendeur ne voit que les factures de ses ventes ; caissier et administrateur voient tout
+            if (!user.canUseCashDesk()) p.add(cb.equal(sale.get("seller").get("id"), user.getId()));
             if (search != null && !search.isBlank()) {
                 String like = "%" + search.trim().toLowerCase() + "%";
                 p.add(cb.or(cb.like(cb.lower(root.get("number")), like),
@@ -133,6 +134,7 @@ public class InvoiceService {
         return new TicketResponse(settingsService.get(), inv.getId(), inv.getNumber(), inv.getType().name(),
                 inv.getStatus().name(), inv.getOriginalInvoice() != null ? inv.getOriginalInvoice().getNumber() : null,
                 inv.getIssueDate(), sale.getReference(), sale.getSaleDate(), sale.getSeller().getFullName(),
+                sale.getCashier() != null ? sale.getCashier().getFullName() : null,
                 customer != null ? customer.getName() : null, customer != null ? customer.getPhone() : null,
                 customer != null ? customer.getNif() : null, lines, gross, lineDiscounts, sale.getDiscountAmount(),
                 sale.getTotalAmount(), sale.getAmountPaid(), sale.getBalance(), sale.getAmountTendered(),
@@ -154,7 +156,7 @@ public class InvoiceService {
     private Invoice getAccessible(Long id) {
         Invoice inv = invoiceRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Facture", id));
         UserPrincipal user = SecurityUtils.currentUser();
-        if (!user.isAdmin() && !inv.getSale().getSeller().getId().equals(user.getId())) {
+        if (!user.canUseCashDesk() && !inv.getSale().getSeller().getId().equals(user.getId())) {
             throw new ForbiddenOperationException("Vous ne pouvez consulter que les factures de vos ventes");
         }
         return inv;

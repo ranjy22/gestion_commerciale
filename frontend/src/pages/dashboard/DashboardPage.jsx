@@ -9,8 +9,9 @@ import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
 
 export default function DashboardPage() {
-  const { isAdmin } = useAuth();
-  return isAdmin ? <AdminDashboard /> : <SellerDashboard />;
+  const { isAdmin, isCashier } = useAuth();
+  if (isAdmin) return <AdminDashboard />;
+  return isCashier ? <CashierDashboard /> : <SellerDashboard />;
 }
 
 function Stat({ label, value, sub, to }) {
@@ -112,22 +113,54 @@ function SellerDashboard() {
     <>
       <div className="page-header">
         <h1>Bonjour {user.fullName}</h1>
-        <Link className="btn btn-lg" to="/sales/new">＋ Nouvelle vente</Link>
+        <Link className="btn btn-lg" to="/sales/new">＋ Nouvelle commande</Link>
       </div>
       <Loader loading={loading} error={error}>
         {d && (
           <>
             <div className="grid grid-4">
-              <Stat label="Mes ventes aujourd'hui" value={money(d.todayRevenue)} sub={`${d.todayCount} vente(s)`} />
-              <Stat label="Mes ventes ce mois" value={money(d.monthRevenue)} sub={`${d.monthCount} vente(s)`} />
-              <Stat label="Soldes clients à encaisser" value={money(d.openCredits)} to="/sales?paymentStatus=PARTIELLE" />
-              <Stat label="Raccourci" value={<Link to="/products">Consulter les produits</Link>} />
+              <Stat label="Mes ventes payées aujourd'hui" value={money(d.todayRevenue)} sub={`${d.todayCount} vente(s)`} />
+              <Stat label="Mes ventes payées ce mois" value={money(d.monthRevenue)} sub={`${d.monthCount} vente(s)`} />
+              <Stat label="Commandes en attente à la caisse" value={d.pendingOrders} to="/sales?status=EN_ATTENTE" />
+              <Stat label="Brouillons à transmettre" value={d.draftOrders} to="/sales?status=BROUILLON" />
             </div>
             <div className="card mt">
               <h2>Mes ventes des 14 derniers jours</h2>
               <DailyBarChart points={d.salesEvolution} height={200} />
             </div>
             <div className="mt"><RecentSales sales={d.recentSales} title="Mes dernières ventes" /></div>
+          </>
+        )}
+      </Loader>
+    </>
+  );
+}
+
+function CashierDashboard() {
+  const { user } = useAuth();
+  const { data: d, loading, error } = useAsync(() => reportsApi.cashierDashboard(), []);
+  return (
+    <>
+      <div className="page-header">
+        <h1>Bonjour {user.fullName}</h1>
+        <Link className="btn btn-success btn-lg" to="/caisse">Ouvrir la caisse</Link>
+      </div>
+      <Loader loading={loading} error={error}>
+        {d && (
+          <>
+            <div className="grid grid-4">
+              <Stat label="Commandes en attente" value={d.queueWaiting} to="/caisse" />
+              <Stat label="En cours d'encaissement" value={d.queueInProgress} sub={`dont ${d.myInProgress} par vous`} to="/caisse" />
+              <Stat label="Mes encaissements aujourd'hui" value={money(d.todayRevenue)} sub={`${d.todayCount} vente(s)`} />
+              <Stat label="Raccourci" value={<Link to="/invoices">Réimprimer un ticket</Link>} />
+            </div>
+            <div className="grid grid-2 mt">
+              <div className="card">
+                <h2>Mes encaissements du jour par mode de paiement</h2>
+                <HBarList items={d.todayByMethod} labelKey="label" valueKey="amount" />
+              </div>
+              <RecentSales sales={d.recentSales} title="Mes derniers encaissements" />
+            </div>
           </>
         )}
       </Loader>
@@ -149,7 +182,7 @@ function RecentSales({ sales, title = 'Dernières ventes' }) {
                 <td>{dateTime(s.saleDate)}</td>
                 <td>{s.customerName || <span className="muted">Client comptant</span>}</td>
                 <td className="num">{money(s.totalAmount)}</td>
-                <td>{s.status === 'ANNULEE' ? <Badge value="ANNULEE" /> : <Badge value={s.paymentStatus} />}</td>
+                <td><Badge value={s.status} />{s.status === 'PAYEE' && s.paymentStatus !== 'PAYEE' && <> <Badge value={s.paymentStatus} /></>}</td>
               </tr>
             ))}
           </tbody>

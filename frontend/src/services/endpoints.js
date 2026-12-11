@@ -78,8 +78,18 @@ export const purchasesApi = {
 export const salesApi = {
   search: (p) => get('/sales', p),
   get: (id) => get(`/sales/${id}`),
+  // vendeur : prise de commande
   create: (b) => post('/sales', b),
+  update: (id, b) => put(`/sales/${id}`, b),
+  submit: (id) => post(`/sales/${id}/submit`),
+  // caisse
+  queue: () => get('/sales/queue'),
+  take: (id, force = false) => api.post(`/sales/${id}/take`, null, { params: { force } }).then((r) => r.data),
+  release: (id) => post(`/sales/${id}/release`),
+  checkout: (id, b) => post(`/sales/${id}/checkout`, b),
+  // annulation / remboursement
   cancel: (id, reason) => post(`/sales/${id}/cancel`, { reason }),
+  refund: (id, reason) => post(`/sales/${id}/refund`, { reason }),
   requestCancel: (id, reason) => post(`/sales/${id}/cancel-request`, { reason }),
   rejectCancel: (id, reason) => post(`/sales/${id}/cancel-request/reject`, { reason }),
 };
@@ -114,6 +124,7 @@ export const invoicesApi = {
 export const reportsApi = {
   adminDashboard: (p) => get('/reports/dashboard/admin', p),
   sellerDashboard: () => get('/reports/dashboard/seller'),
+  cashierDashboard: () => get('/reports/dashboard/cashier'),
   sales: (p) => get('/reports/sales', p),
 };
 

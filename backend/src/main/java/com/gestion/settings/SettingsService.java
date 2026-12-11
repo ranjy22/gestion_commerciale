@@ -25,12 +25,14 @@ public class SettingsService {
             @NotBlank @Size(max = 10) String currencySymbol,
             @NotNull @Min(58) @Max(80) Integer ticketWidthMm,
             @Size(max = 255) String ticketHeader,
-            @Size(max = 255) String ticketFooter) {
+            @Size(max = 255) String ticketFooter,
+            @Min(value = 5, message = "Réservation : 5 minutes minimum")
+            @Max(value = 1440, message = "Réservation : 24 heures maximum") Integer reservationMinutes) {
 
         public static CompanySettingsDto from(CompanySettings s) {
             return new CompanySettingsDto(s.getName(), s.getAddress(), s.getPhone(), s.getEmail(), s.getNif(),
                     s.getStat(), s.getRcs(), s.getCurrencyCode(), s.getCurrencySymbol(), s.getTicketWidthMm(),
-                    s.getTicketHeader(), s.getTicketFooter());
+                    s.getTicketHeader(), s.getTicketFooter(), s.getReservationMinutes());
         }
     }
 
@@ -64,6 +66,9 @@ public class SettingsService {
         s.setTicketWidthMm(width);
         s.setTicketHeader(dto.ticketHeader());
         s.setTicketFooter(dto.ticketFooter());
+        if (dto.reservationMinutes() != null) {
+            s.setReservationMinutes(dto.reservationMinutes());
+        }
         repository.save(s);
         auditService.log("MODIFICATION_PARAMETRES", "COMPANY_SETTINGS", s.getId(), null);
         return CompanySettingsDto.from(s);

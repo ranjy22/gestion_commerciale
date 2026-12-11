@@ -1,6 +1,31 @@
 # Gestion commerciale — achats, ventes, stocks et finances
 
-Application web (monolithe modulaire) pour une seule entreprise, avec deux rôles : **Administrateur** et **Vendeur**.
+Application web (monolithe modulaire) pour une seule entreprise, avec trois rôles : **Administrateur**, **Vendeur** (prise de commandes) et **Caissier** (encaissement).
+
+## Circuit de vente
+
+```
+CLIENT ──► VENDEUR ──────────────► CAISSE ─────────────────────────► TICKET
+           sélectionne les          le caissier prend en charge         imprimé
+           produits, transmet       la commande, encaisse, confirme
+           (EN_ATTENTE,             (EN_COURS_PAIEMENT ──► PAYEE,
+            stock réservé)           stock décrémenté)
+```
+
+| Statut | Signification |
+|---|---|
+| `BROUILLON` | Commande en préparation par le vendeur |
+| `EN_ATTENTE` | Transmise à la caisse ; le stock est réservé (30 min par défaut, réglable dans Paramètres) |
+| `EN_COURS_PAIEMENT` | Prise en charge par un caissier ; aucun autre caissier ne peut l'encaisser |
+| `PAYEE` | Paiement confirmé : vente terminée, stock décrémenté, ticket généré |
+| `ANNULEE` | Annulée avant paiement (réservation libérée) |
+| `REMBOURSEE` | Payée puis remboursée : stock réintégré, avoir émis ; jamais supprimée |
+
+- **Plusieurs caissiers en même temps.** La prise en charge et l'encaissement verrouillent la commande en base (`SELECT … FOR UPDATE`) : une seule prise en charge réussit, et une commande ne peut pas être encaissée deux fois.
+- **Réservation du stock.** Une réservation expirée est libérée automatiquement (tâche planifiée chaque minute). La commande reste dans la file ; à l'encaissement, le stock disponible est revérifié.
+- **Traçabilité.** Chaque vente enregistre le vendeur qui a créé la commande et le caissier qui a reçu le paiement ; les deux figurent sur le ticket.
+- **Imprimante indisponible.** Le paiement est enregistré avant l'impression ; le ticket se réimprime depuis « Factures et tickets » (mention DUPLICATA), sans créer de nouvelle vente.
+- **Correspondance avec les tables proposées.** `orders` = `sales`, `order_items` = `sale_items`, `receipts` = `invoices` (tickets) ; le stock disponible est `products.quantity - products.reserved_quantity`.
 
 | Couche | Technologie |
 |---|---|
@@ -10,7 +35,7 @@ Application web (monolithe modulaire) pour une seule entreprise, avec deux rôle
 | Base de données | PostgreSQL 16 |
 | Migrations | Flyway (`backend/src/main/resources/db/migration`) |
 | Documentation API | Swagger / OpenAPI (springdoc) |
-| Factures | Tickets de caisse pour imprimante thermique 58 / 80 mm 
+| Factures | Tickets de caisse pour imprimante thermique 58 / 80 mm |
 
 ---
 
@@ -32,9 +57,10 @@ Les migrations **Flyway** s'exécutent automatiquement au démarrage du backend 
 |---|---|---|
 | V1 | `V1__schema_initial.sql` | Les 18 tables (users, roles, permissions, user_roles, user_permissions, login_history, company_settings, document_sequences, categories, products, customers, suppliers, payment_methods, purchases, purchase_items, sales, sale_items, stock_movements, payments, invoices, audit_logs), les contraintes et les index |
 | V2 | `V2__donnees_initiales.sql` | Rôles, permissions du vendeur, modes de paiement (Espèces, MVola, Orange Money, Airtel Money, virement, chèque), paramètres de l'entreprise, compte administrateur |
+| V3 | `V3__circuit_commande_caisse.sql` | Rôle Caissier, statuts des commandes, caissier et horodatages sur les ventes, réservation de stock (`products.reserved_quantity`), durée de réservation ; reprise des ventes existantes (`VALIDEE` → `PAYEE`) |
 
 Hibernate est en `ddl-auto: validate` : il vérifie le schéma au démarrage mais ne le modifie jamais.
-**Pour faire évoluer la base**, ajoutez un nouveau fichier `V3__description.sql`, sans jamais modifier une migration déjà appliquée.
+**Pour faire évoluer la base**, ajoutez un nouveau fichier `V4__description.sql`, sans jamais modifier une migration déjà appliquée.
 
 L'historique des migrations appliquées se consulte dans la table `flyway_schema_history`.
 

@@ -17,7 +17,8 @@ export const firstOfMonth = () => {
 };
 
 export const LABELS = {
-  VALIDEE: 'Validée', ANNULEE: 'Annulée',
+  VALIDEE: 'Validée', ANNULEE: 'Annulée', EN_ATTENTE: 'En attente (caisse)', EN_COURS_PAIEMENT: "En cours d'encaissement",
+  REMBOURSEE: 'Remboursée',
   NON_PAYEE: 'Non payée', PARTIELLE: 'Partielle', PAYEE: 'Payée',
   BROUILLON: 'Brouillon', EN_ATTENTE_VALIDATION: 'En attente de validation', COMMANDE: 'Commandé',
   PARTIELLEMENT_RECEPTIONNE: 'Partiellement réceptionné', RECEPTIONNE: 'Réceptionné', ANNULE: 'Annulé',
@@ -26,7 +27,7 @@ export const LABELS = {
   STOCK_INITIAL: 'Stock initial', ENTREE_ACHAT: "Réception d'achat", SORTIE_VENTE: 'Vente',
   ANNULATION_VENTE: 'Annulation de vente', RETOUR_CLIENT: 'Retour client', RETOUR_FOURNISSEUR: 'Retour fournisseur',
   AJUSTEMENT_ENTREE: 'Ajustement (+)', AJUSTEMENT_SORTIE: 'Ajustement (−)', INVENTAIRE: 'Inventaire',
-  ADMIN: 'Administrateur', VENDEUR: 'Vendeur',
+  ADMIN: 'Administrateur', VENDEUR: 'Vendeur', CAISSIER: 'Caissier',
   ESPECES: 'Espèces', MOBILE_MONEY: 'Mobile money', BANQUE: 'Banque', AUTRE: 'Autre',
 };
 export const label = (code) => LABELS[code] || code;
@@ -35,7 +36,7 @@ export const label = (code) => LABELS[code] || code;
 export const tone = (code) => ({
   VALIDEE: 'ok', PAYEE: 'ok', RECEPTIONNE: 'ok', VALIDE: 'ok', EMISE: 'ok', ENCAISSEMENT: 'ok',
   PARTIELLE: 'warn', PARTIELLEMENT_RECEPTIONNE: 'warn', EN_ATTENTE_VALIDATION: 'warn', COMMANDE: 'info',
-  NON_PAYEE: 'bad', ANNULEE: 'bad', ANNULE: 'bad', DECAISSEMENT: 'neutral', BROUILLON: 'neutral', AVOIR: 'warn',
+  NON_PAYEE: 'bad', ANNULEE: 'bad', EN_ATTENTE: 'warn', EN_COURS_PAIEMENT: 'info', REMBOURSEE: 'neutral', ANNULE: 'bad', DECAISSEMENT: 'neutral', BROUILLON: 'neutral', AVOIR: 'warn',
 }[code] || 'neutral');
 
 export function downloadBlob(blob, filename) {

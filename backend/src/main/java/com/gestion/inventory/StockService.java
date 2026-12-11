@@ -71,6 +71,26 @@ public class StockService {
         return movementRepository.save(m);
     }
 
+    /**
+     * Réserve des quantités pour une commande transmise à la caisse (produit déjà verrouillé).
+     * La réservation n'est pas un mouvement de stock : le stock physique ne change qu'au paiement.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reserve(Product product, BigDecimal quantity) {
+        if (product.getAvailableQuantity().compareTo(quantity) < 0) {
+            throw new BusinessException(String.format("Stock insuffisant pour « %s » : disponible %s %s",
+                    product.getName(), product.getAvailableQuantity().stripTrailingZeros().toPlainString(),
+                    product.getUnit()));
+        }
+        product.setReservedQuantity(product.getReservedQuantity().add(quantity));
+    }
+
+    /** Libère une réservation (annulation, expiration, modification ou paiement de la commande). */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void release(Product product, BigDecimal quantity) {
+        product.setReservedQuantity(product.getReservedQuantity().subtract(quantity).max(BigDecimal.ZERO));
+    }
+
     /** Ajustement manuel justifié (RG06) : entrée, sortie, retour client ou fournisseur. */
     @Transactional
     public StockMovementResponse adjust(AdjustmentRequest req) {

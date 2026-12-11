@@ -62,6 +62,10 @@ export default function SettingsPage() {
             <div className="field"><label htmlFor="co-w">Largeur du papier (imprimante ticket)</label>
               <select id="co-w" value={company.ticketWidthMm} onChange={(e) => setCompany({ ...company, ticketWidthMm: Number(e.target.value) })}>
                 <option value={80}>80 mm</option><option value={58}>58 mm</option></select></div>
+            <div className="field"><label htmlFor="co-res">Réservation du stock d'une commande (minutes)</label>
+              <input id="co-res" type="number" min="5" max="1440" value={company.reservationMinutes ?? 30}
+                onChange={(e) => setCompany({ ...company, reservationMinutes: Number(e.target.value) })} />
+              <small className="muted">Durée pendant laquelle une commande transmise à la caisse bloque le stock.</small></div>
           </div>
           <button className="btn mt" disabled={!company.name?.trim()} onClick={saveCompany}>Enregistrer</button>
         </div>

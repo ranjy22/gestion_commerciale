@@ -39,8 +39,9 @@ function InvoiceBody({ d, m }) {
       {d.status === 'ANNULEE' && <div className="t-dup">FACTURE ANNULÉE</div>}
       {isCreditNote && d.originalInvoiceNumber && <div className="t-center">Réf. facture : {d.originalInvoiceNumber}</div>}
       <div className="t-row"><span>Date</span><span>{dateTime(d.issueDate)}</span></div>
-      <div className="t-row"><span>Vente</span><span>{d.saleReference}</span></div>
+      <div className="t-row"><span>Commande</span><span>{d.saleReference}</span></div>
       <div className="t-row"><span>Vendeur</span><span>{d.sellerName}</span></div>
+      {d.cashierName && <div className="t-row"><span>Caissier</span><span>{d.cashierName}</span></div>}
       {d.customerName && <div className="t-row"><span>Client</span><span>{d.customerName}</span></div>}
       {d.customerPhone && <div className="t-row"><span>Tél. client</span><span>{d.customerPhone}</span></div>}
       {d.customerNif && <div className="t-row"><span>NIF client</span><span>{d.customerNif}</span></div>}

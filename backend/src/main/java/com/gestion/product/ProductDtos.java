@@ -30,7 +30,8 @@ public final class ProductDtos {
      */
     public record ProductResponse(Long id, String sku, String barcode, String name, String description,
                                   Long categoryId, String categoryName, BigDecimal purchasePrice,
-                                  BigDecimal salePrice, BigDecimal quantity, BigDecimal minStock, String unit,
+                                  BigDecimal salePrice, BigDecimal quantity, BigDecimal reservedQuantity,
+                                  BigDecimal availableQuantity, BigDecimal minStock, String unit,
                                   boolean active, boolean lowStock, LocalDateTime createdAt,
                                   LocalDateTime updatedAt) {
 
@@ -39,7 +40,7 @@ public final class ProductDtos {
                     p.getCategory() != null ? p.getCategory().getId() : null,
                     p.getCategory() != null ? p.getCategory().getName() : null,
                     showCost ? p.getPurchasePrice() : null,
-                    p.getSalePrice(), p.getQuantity(), p.getMinStock(), p.getUnit(), p.isActive(), p.isLowStock(),
+                    p.getSalePrice(), p.getQuantity(), p.getReservedQuantity(), p.getAvailableQuantity(), p.getMinStock(), p.getUnit(), p.isActive(), p.isLowStock(),
                     p.getCreatedAt(), p.getUpdatedAt());
         }
     }

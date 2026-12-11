@@ -57,8 +57,8 @@ public class PaymentService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public Payment addSalePayment(Sale sale, PaymentRequest req) {
-        if (sale.getStatus() != SaleStatus.VALIDEE) {
-            throw new BusinessException("Impossible d'encaisser une vente annulée");
+        if (sale.getStatus() != SaleStatus.PAYEE) {
+            throw new BusinessException("La commande doit être en cours d'encaissement pour recevoir un paiement");
         }
         BigDecimal amount = Money.of(req.amount());
         if (amount.compareTo(sale.getBalance()) > 0) {
@@ -78,12 +78,12 @@ public class PaymentService {
     @Transactional
     public PaymentResponse collectForSale(Long saleId, PaymentRequest req) {
         UserPrincipal user = SecurityUtils.currentUser();
-        SecurityUtils.requirePermission(PermissionCodes.CAISSE_ENCAISSER, "Vous n'êtes pas autorisé à encaisser");
+        // Seule la caisse (caissier ou administrateur) confirme un paiement
+        if (!user.canUseCashDesk()) {
+            throw new ForbiddenOperationException("Seul un caissier ou l'administrateur peut encaisser");
+        }
         Sale sale = saleRepository.findByIdForUpdate(saleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Vente", saleId));
-        if (!user.isAdmin() && !sale.getSeller().getId().equals(user.getId())) {
-            throw new ForbiddenOperationException("Vous ne pouvez encaisser que vos propres ventes");
-        }
         Payment p = addSalePayment(sale, req);
         auditService.log("ENCAISSEMENT", "SALE", sale.getId(),
                 p.getReference() + " : " + p.getAmount().toPlainString() + " (" + p.getPaymentMethod().getName() + ")");
@@ -140,8 +140,8 @@ public class PaymentService {
         }
         if (p.getSale() != null) {
             Sale sale = saleRepository.findByIdForUpdate(p.getSale().getId()).orElseThrow();
-            if (sale.getStatus() == SaleStatus.ANNULEE) {
-                throw new BusinessException("Les paiements d'une vente annulée ne peuvent plus être modifiés");
+            if (sale.getStatus() != SaleStatus.PAYEE) {
+                throw new BusinessException("Les paiements d'une vente remboursée ne peuvent plus être modifiés");
             }
             sale.setAmountPaid(sale.getAmountPaid().subtract(p.getAmount()));
             sale.refreshPaymentStatus();
@@ -206,7 +206,7 @@ public class PaymentService {
         Payment p = paymentRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Paiement", id));
         boolean own = p.getCreatedBy().getId().equals(user.getId())
                 || (p.getSale() != null && p.getSale().getSeller().getId().equals(user.getId()));
-        if (!user.isAdmin() && !own) {
+        if (!user.canUseCashDesk() && !own) {
             throw new ForbiddenOperationException("Vous ne pouvez consulter que vos propres opérations");
         }
         String ref = null;

@@ -18,6 +18,7 @@ import java.time.Year;
 public class SequenceService {
 
     public static final String SALE = "VTE";
+    public static final String ORDER = "CMD";
     public static final String INVOICE = "FAC";
     public static final String CREDIT_NOTE = "AV";
     public static final String PURCHASE = "ACH";
