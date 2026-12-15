@@ -165,7 +165,7 @@ function ProductForm({ product, categories, onClose, onSaved }) {
         <div className="field full"><label htmlFor="nm">Désignation *</label><input id="nm" value={f.name} onChange={set('name')} /></div>
         <div className="field"><label htmlFor="cat">Catégorie</label>
           <select id="cat" value={f.categoryId} onChange={set('categoryId')}>
-            <option value="">— Aucune —</option>
+            <option value="">Aucune</option>
             {categories.filter((c) => c.active || c.id === f.categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select></div>
         <div className="field"><label htmlFor="un">Unité</label>

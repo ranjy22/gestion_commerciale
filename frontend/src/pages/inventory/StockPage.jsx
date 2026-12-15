@@ -188,8 +188,8 @@ function ProductSelect({ value, onChange, allowAll }) {
   const { data } = useAsync(() => productsApi.search({ size: 200 }), []);
   return (
     <select aria-label="Produit" value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{allowAll ? 'Tous les produits' : '— Choisir un produit —'}</option>
-      {data?.content.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku}) — stock {qty(p.quantity)}</option>)}
+      <option value="">{allowAll ? 'Tous les produits' : 'Choisir un produit'}</option>
+      {data?.content.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku}), stock {qty(p.quantity)}</option>)}
     </select>
   );
 }

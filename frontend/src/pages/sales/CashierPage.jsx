@@ -157,7 +157,7 @@ function Checkout({ detail, onDone, onClose }) {
         payments: paid > 0 ? [{ paymentMethodId: methodId, amount: paid, transactionRef: transactionRef || null }] : [],
         amountTendered: isCash && received !== '' ? Number(received) : null,
       });
-      toast(`Paiement confirmé — ${d.sale.reference}`);
+      toast(`Paiement confirmé : ${d.sale.reference}`);
       onDone(d);
     } catch (e) {
       toast(errorMessage(e), 'error');

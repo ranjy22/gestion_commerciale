@@ -85,7 +85,7 @@ export default function PurchaseDetailPage() {
               )}
             </div>
             {dialog === 'receive' && <ReceiveDialog items={d.items} onClose={() => setDialog(null)}
-              onConfirm={(body) => run(() => purchasesApi.receive(id, body), 'Réception enregistrée — stock mis à jour')} />}
+              onConfirm={(body) => run(() => purchasesApi.receive(id, body), 'Réception enregistrée, stock mis à jour')} />}
             {dialog === 'cancel' && <ReasonDialog title="Annuler l'achat" danger onClose={() => setDialog(null)}
               onConfirm={(r) => run(() => purchasesApi.cancel(id, r), 'Achat annulé')} />}
             {dialog === 'pay' && <PaymentDialog kind="purchase" target={p} onClose={() => setDialog(null)}

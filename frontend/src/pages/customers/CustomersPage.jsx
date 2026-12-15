@@ -137,7 +137,7 @@ function CustomerHistory({ customer, onClose }) {
             {sales.data?.content.length === 0 && <tr><td colSpan={5} className="empty">Aucun achat</td></tr>}
             {sales.data?.content.map((s) => (
               <tr key={s.id}><td><Link to={`/sales/${s.id}`}>{s.reference}</Link></td><td>{dateTime(s.saleDate)}</td>
-                <td className="num">{money(s.totalAmount)}</td><td className="num">{s.status === 'VALIDEE' ? money(s.balance) : '—'}</td>
+                <td className="num">{money(s.totalAmount)}</td><td className="num">{s.status === 'VALIDEE' ? money(s.balance) : '-'}</td>
                 <td>{s.status === 'ANNULEE' ? <Badge value="ANNULEE" /> : <Badge value={s.paymentStatus} />}</td></tr>
             ))}
           </tbody>

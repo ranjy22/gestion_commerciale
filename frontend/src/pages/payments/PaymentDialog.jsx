@@ -6,7 +6,7 @@ import { paymentsApi } from '../../services/endpoints';
 import { money } from '../../utils/format';
 import Modal from '../../components/Modal';
 
-/** Enregistre un encaissement (vente) ou un décaissement (achat fournisseur) — partiel ou total. */
+/** Enregistre un encaissement (vente) ou un décaissement (achat fournisseur), partiel ou total. */
 export default function PaymentDialog({ kind, target, onClose, onDone }) {
   const toast = useToast();
   const methods = useAsync(() => paymentsApi.methods(true), []);
@@ -26,7 +26,7 @@ export default function PaymentDialog({ kind, target, onClose, onDone }) {
 
   const amount = Number(f.amount);
   return (
-    <Modal title={kind === 'sale' ? `Encaissement — ${target.reference}` : `Paiement fournisseur — ${target.reference}`} onClose={onClose}
+    <Modal title={kind === 'sale' ? `Encaissement : ${target.reference}` : `Paiement fournisseur : ${target.reference}`} onClose={onClose}
       footer={<><button className="btn btn-secondary" onClick={onClose}>Annuler</button>
         <button className="btn" disabled={busy || !(amount > 0) || amount > balance} onClick={save}>Enregistrer</button></>}>
       <p>Solde restant : <strong>{money(balance)}</strong></p>

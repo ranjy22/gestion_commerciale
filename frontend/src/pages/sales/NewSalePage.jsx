@@ -148,7 +148,7 @@ export default function NewSalePage() {
           <span className="order-confirm-icon" aria-hidden>✓</span>
           <div>
             <div className="strong">Commande {lastOrder.reference} enregistrée et transmise à la caisse</div>
-            <div>Montant total : <strong>{money(lastOrder.totalAmount)}</strong> — le client peut se présenter à la caisse.</div>
+            <div>Montant total : <strong>{money(lastOrder.totalAmount)}</strong>. Le client peut se présenter à la caisse.</div>
           </div>
           <span className="spacer" />
           <Link className="btn btn-secondary btn-sm" to={`/sales/${lastOrder.id}`}>Voir la commande</Link>
@@ -161,7 +161,7 @@ export default function NewSalePage() {
         <div className="card">
           <div className="filters" style={{ marginBottom: 12 }}>
             <div className="field" style={{ flex: 1 }}>
-              <label htmlFor="pos-search">Rechercher un produit (nom ou référence) — Entrée pour ajouter</label>
+              <label htmlFor="pos-search">Rechercher un produit (nom ou référence), Entrée pour ajouter</label>
               <input id="pos-search" type="search" autoFocus value={term} onChange={(e) => setTerm(e.target.value)} onKeyDown={scan}
                 placeholder="Nom, référence, code-barres…" />
             </div>

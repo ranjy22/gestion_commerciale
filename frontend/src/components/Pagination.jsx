@@ -4,7 +4,7 @@ export default function Pagination({ page, onChange }) {
   }
   return (
     <div className="pagination">
-      <span>{page.totalElements} élément(s) — page {page.page + 1} / {page.totalPages}</span>
+      <span>{page.totalElements} élément(s), page {page.page + 1} / {page.totalPages}</span>
       <button className="btn btn-secondary btn-sm" disabled={page.page === 0} onClick={() => onChange(page.page - 1)}>‹ Précédent</button>
       <button className="btn btn-secondary btn-sm" disabled={page.page + 1 >= page.totalPages} onClick={() => onChange(page.page + 1)}>Suivant ›</button>
     </div>

@@ -43,7 +43,7 @@ export default function CustomerPicker({ value, onChange }) {
   return (
     <div style={{ position: 'relative' }}>
       <div className="flex">
-        <input type="search" aria-label="Rechercher un client" placeholder="Client comptant — rechercher (nom, téléphone)…"
+        <input type="search" aria-label="Rechercher un client" placeholder="Client comptant : rechercher (nom, téléphone)…"
           value={term} onChange={(e) => setTerm(e.target.value)} />
         {can('CLIENT_CREER') && (
           <button className="btn btn-secondary" onClick={() => setCreating({ name: term, phone: '', email: '', address: '' })}>＋ Client</button>

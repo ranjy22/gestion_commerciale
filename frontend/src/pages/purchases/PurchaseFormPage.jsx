@@ -60,7 +60,7 @@ export default function PurchaseFormPage() {
         <div className="form-grid">
           <div className="field"><label htmlFor="sup">Fournisseur *</label>
             <select id="sup" value={form.supplierId} onChange={(e) => setForm({ ...form, supplierId: e.target.value })}>
-              <option value="">— Choisir —</option>
+              <option value="">Choisir</option>
               {suppliers.data?.content.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select></div>
           <div className="field"><label htmlFor="od">Date de commande</label>

@@ -51,7 +51,7 @@ function AdminDashboard() {
             )}
             {d.pendingCancelRequests > 0 && (
               <div className="alert alert-warn">
-                ⚠ {d.pendingCancelRequests} demande(s) d'annulation de vente en attente —{' '}
+                ⚠ {d.pendingCancelRequests} demande(s) d'annulation de vente en attente :{' '}
                 <Link to="/sales?cancelRequested=true">les traiter</Link>
               </div>
             )}
@@ -69,7 +69,7 @@ function AdminDashboard() {
             </div>
 
             <div className="card mt">
-              <h2>Évolution des ventes — chiffre d'affaires par jour</h2>
+              <h2>Évolution des ventes : chiffre d'affaires par jour</h2>
               <DailyBarChart points={d.salesEvolution} />
             </div>
 
@@ -137,7 +137,7 @@ function SellerDashboard() {
             </div>
             {d.draftOrders > 0 && (
               <div className="alert alert-warn mt">
-                {d.draftOrders} ancienne(s) commande(s) en brouillon, non transmise(s) à la caisse —{' '}
+                {d.draftOrders} ancienne(s) commande(s) en brouillon, non transmise(s) à la caisse :{' '}
                 <Link to="/sales?status=BROUILLON">les voir</Link>
               </div>
             )}

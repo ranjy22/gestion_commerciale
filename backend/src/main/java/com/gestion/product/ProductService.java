@@ -196,7 +196,7 @@ public class ProductService {
                     }
                 } catch (RuntimeException e) {
                     throw new BusinessException("Ligne " + lineNo + " : " + e.getMessage()
-                            + " — import annulé, aucune donnée n'a été modifiée");
+                            + " : import annulé, aucune donnée n'a été modifiée");
                 }
             }
         }

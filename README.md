@@ -1,4 +1,4 @@
-# Gestion commerciale — achats, ventes, stocks et finances
+# Gestion commerciale : achats, ventes, stocks et finances
 
 Application web (monolithe modulaire) pour une seule entreprise, avec deux rôles : **Vendeur** (prise de commandes) et **Administrateur** (gestion complète, et c'est lui qui tient la caisse).
 

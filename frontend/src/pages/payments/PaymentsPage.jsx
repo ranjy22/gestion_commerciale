@@ -68,8 +68,8 @@ export default function PaymentsPage() {
                   <tr key={p.id}>
                     <td>{p.reference}</td><td>{dateTime(p.paymentDate)}</td><td><Badge value={p.direction} /></td>
                     <td>{p.saleId ? <Link to={`/sales/${p.saleId}`}>{p.saleReference}</Link>
-                      : p.purchaseId ? <Link to={`/purchases/${p.purchaseId}`}>{p.purchaseReference}</Link> : '—'}</td>
-                    <td>{p.customerName || p.supplierName || '—'}</td>
+                      : p.purchaseId ? <Link to={`/purchases/${p.purchaseId}`}>{p.purchaseReference}</Link> : '-'}</td>
+                    <td>{p.customerName || p.supplierName || '-'}</td>
                     <td>{p.paymentMethodName}{p.transactionRef && <div className="muted">{p.transactionRef}</div>}</td>
                     <td className="num">{money(p.amount)}</td>
                     <td><Badge value={p.status} />{p.cancelReason && <div className="muted">{p.cancelReason}</div>}</td>

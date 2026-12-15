@@ -69,10 +69,10 @@ export default function SalesPage() {
                     <td>{dateTime(s.saleDate)}</td>
                     <td>{s.customerName || <span className="muted">Client comptant</span>}</td>
                     {canCashDesk && <td>{s.sellerName}</td>}
-                    <td>{s.cashierName || <span className="muted">—</span>}</td>
+                    <td>{s.cashierName || <span className="muted">-</span>}</td>
                     <td className="num">{money(s.totalAmount)}</td>
                     <td className="num">{money(s.amountPaid)}</td>
-                    <td className="num">{s.status === 'PAYEE' && Number(s.balance) > 0 ? <strong className="danger">{money(s.balance)}</strong> : '—'}</td>
+                    <td className="num">{s.status === 'PAYEE' && Number(s.balance) > 0 ? <strong className="danger">{money(s.balance)}</strong> : '-'}</td>
                     <td>
                       <Badge value={s.status} />{' '}
                       {s.status === 'PAYEE' && s.paymentStatus !== 'PAYEE' && <Badge value={s.paymentStatus} />}{' '}

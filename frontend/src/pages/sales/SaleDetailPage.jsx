@@ -120,7 +120,7 @@ export default function SaleDetailPage() {
                       <td>{i.productName} <span className="muted">{i.productSku}</span></td>
                       <td className="num">{qty(i.quantity)} {i.unit}</td>
                       <td className="num">{money(i.unitPrice)}</td>
-                      <td className="num">{Number(i.discountAmount) > 0 ? `-${money(i.discountAmount)}` : '—'}</td>
+                      <td className="num">{Number(i.discountAmount) > 0 ? `-${money(i.discountAmount)}` : '-'}</td>
                       <td className="num">{money(i.lineTotal)}</td>
                     </tr>
                   ))}

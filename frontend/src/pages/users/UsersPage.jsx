@@ -135,7 +135,7 @@ function UserForm({ user, permissions, onClose, onSaved }) {
           {permissions.filter((p) => CONFIGURABLE[f.role].includes(p.code)).map((p) => (
             <label key={p.code} className="checkbox" style={{ marginBottom: 6 }}>
               <input type="checkbox" checked={f.permissions.includes(p.code)} onChange={() => togglePerm(p.code)} />
-              <span><strong>{p.libelle}</strong> <span className="muted">— {p.description}</span></span>
+              <span><strong>{p.libelle}</strong> <span className="muted">: {p.description}</span></span>
             </label>
           ))}
         </div>

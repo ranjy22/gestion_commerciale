@@ -48,7 +48,7 @@ export default function InvoicesPage() {
                   <td>{i.customerName || <span className="muted">Client comptant</span>}</td>
                   {canCashDesk && <td>{i.sellerName}</td>}
                   <td className="num">{money(i.totalAmount)}</td>
-                  <td className="num">{i.type === 'FACTURE' && i.status === 'EMISE' && Number(i.balance) > 0 ? money(i.balance) : '—'}</td>
+                  <td className="num">{i.type === 'FACTURE' && i.status === 'EMISE' && Number(i.balance) > 0 ? money(i.balance) : '-'}</td>
                   <td><Badge value={i.status} /></td>
                   <td className="num">{i.printCount}</td>
                   <td className="actions">{canCashDesk && (
