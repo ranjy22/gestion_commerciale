@@ -120,7 +120,8 @@ public class InvoiceService {
         BigDecimal lineDiscounts = BigDecimal.ZERO;
         BigDecimal gross = BigDecimal.ZERO;
         for (SaleItem it : sale.getItems()) {
-            lines.add(new TicketLine(it.getProductName(), it.getProductSku(), it.getQuantity(), it.getUnit(),
+            // quantité et unité telles que vendues (ex. 2 « Carton de 24 ») avec le prix de cette unité
+            lines.add(new TicketLine(it.getProductName(), it.getProductSku(), it.getSoldQuantity(), it.getSoldUnit(),
                     it.getUnitPrice(), it.getDiscountAmount(), it.getLineTotal()));
             lineDiscounts = lineDiscounts.add(it.getDiscountAmount());
             gross = gross.add(it.getLineTotal().add(it.getDiscountAmount()));

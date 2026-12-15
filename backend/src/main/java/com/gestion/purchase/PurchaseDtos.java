@@ -16,6 +16,8 @@ public final class PurchaseDtos {
 
     public record PurchaseItemRequest(
             @NotNull(message = "Produit obligatoire") Long productId,
+            /* Conditionnement acheté (carton…) : quantité et prix sont alors exprimés par conditionnement. */
+            Long packagingId,
             @NotNull @DecimalMin(value = "0.001", message = "La quantité doit être positive") BigDecimal quantity,
             @NotNull @DecimalMin(value = "0", message = "Prix invalide") BigDecimal unitPrice) {
     }
@@ -38,13 +40,17 @@ public final class PurchaseDtos {
                                  @Size(max = 255) String notes) {
     }
 
+    /** unit : unité d'achat (« Carton de 24 » ou unité de base) ; baseUnit : unité du stock. */
     public record PurchaseItemResponse(Long id, Long productId, String productName, String productSku, String unit,
                                        BigDecimal quantityOrdered, BigDecimal quantityReceived,
-                                       BigDecimal quantityRemaining, BigDecimal unitPrice, BigDecimal lineTotal) {
+                                       BigDecimal quantityRemaining, BigDecimal unitPrice, BigDecimal lineTotal,
+                                       Long packagingId, BigDecimal packagingFactor, String baseUnit) {
         public static PurchaseItemResponse from(PurchaseItem i) {
             return new PurchaseItemResponse(i.getId(), i.getProduct().getId(), i.getProduct().getName(),
-                    i.getProduct().getSku(), i.getProduct().getUnit(), i.getQuantityOrdered(),
-                    i.getQuantityReceived(), i.getRemainingQuantity(), i.getUnitPrice(), i.getLineTotal());
+                    i.getProduct().getSku(), i.getPurchaseUnit(), i.getQuantityOrdered(),
+                    i.getQuantityReceived(), i.getRemainingQuantity(), i.getUnitPrice(), i.getLineTotal(),
+                    i.getPackaging() != null ? i.getPackaging().getId() : null, i.getPackagingFactor(),
+                    i.getProduct().getUnit());
         }
     }
 

@@ -4,9 +4,13 @@ import com.gestion.category.Category;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 
 @Entity
 @Table(name = "products")
@@ -74,6 +78,16 @@ public class Product {
     @PreUpdate
     void onUpdate() {
         updatedAt = LocalDateTime.now();
+    }
+
+    /** Conditionnements (carton, paquet…) : vente et achat en gros, stock toujours en unité de base. */
+    @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("factor ASC")
+    @BatchSize(size = 50)
+    private List<ProductPackaging> packagings = new ArrayList<>();
+
+    public Optional<ProductPackaging> findPackaging(Long packagingId) {
+        return packagings.stream().filter(pk -> pk.getId() != null && pk.getId().equals(packagingId)).findFirst();
     }
 
     /** Stock disponible à la vente = stock physique - réservations. */

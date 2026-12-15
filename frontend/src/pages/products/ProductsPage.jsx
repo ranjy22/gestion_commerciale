@@ -12,7 +12,9 @@ import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
 
 const EMPTY = { sku: '', barcode: '', name: '', description: '', categoryId: '', purchasePrice: 0, salePrice: 0,
-  initialQuantity: 0, minStock: 0, unit: 'pièce' };
+  initialQuantity: 0, minStock: 0, unit: 'pièce', packagings: [] };
+
+const EMPTY_PACKAGING = { id: null, name: 'Carton', factor: 12, barcode: '', salePrice: 0, active: true };
 
 export default function ProductsPage() {
   const { isAdmin } = useAuth();
@@ -103,7 +105,10 @@ export default function ProductsPage() {
                     <td><strong>{p.name}</strong></td>
                     <td>{p.categoryName}</td>
                     {isAdmin && <td className="num">{money(p.purchasePrice)}</td>}
-                    <td className="num">{money(p.salePrice)}</td>
+                    <td className="num">{money(p.salePrice)} <span className="muted">/ {p.unit}</span>
+                      {p.packagings?.filter((pk) => pk.active).map((pk) => (
+                        <div key={pk.id} className="muted">{money(pk.salePrice)} / {pk.label}</div>
+                      ))}</td>
                     <td className="num">{qty(p.quantity)} {p.unit}
                       {Number(p.reservedQuantity) > 0 && <div className="muted">dont {qty(p.reservedQuantity)} réservé · dispo {qty(p.availableQuantity)}</div>}</td>
                     <td>
@@ -145,9 +150,27 @@ function ProductForm({ product, categories, onClose, onSaved }) {
   const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
+  // Conditionnements (vente et achat en gros) : le stock reste compté dans l'unité de base
+  const packagings = f.packagings || [];
+  const setPackagings = (list) => setF({ ...f, packagings: list });
+  const setPk = (i, k, v) => setPackagings(packagings.map((pk, j) => (j === i ? { ...pk, [k]: v } : pk)));
+  const addPk = () => setPackagings([...packagings, {
+    ...EMPTY_PACKAGING,
+    name: packagings.length === 0 ? 'Carton' : 'Paquet',
+    salePrice: Math.round(Number(f.salePrice || 0) * EMPTY_PACKAGING.factor),
+  }]);
+  const removePk = (i) => setPackagings(packagings.filter((_, j) => j !== i));
+  const packagingsValid = packagings.every((pk) => pk.name.trim() && Number(pk.factor) > 0 && Number(pk.salePrice) >= 0);
+
   const save = async () => {
     setBusy(true);
-    const body = { ...f, categoryId: f.categoryId || null, initialQuantity: isNew ? f.initialQuantity : null };
+    const body = {
+      ...f, categoryId: f.categoryId || null, initialQuantity: isNew ? f.initialQuantity : null,
+      packagings: packagings.map((pk) => ({
+        id: pk.id || null, name: pk.name.trim(), factor: Number(pk.factor), barcode: pk.barcode?.trim() || null,
+        salePrice: Number(pk.salePrice), active: pk.active !== false,
+      })),
+    };
     try {
       if (isNew) await productsApi.create(body); else await productsApi.update(product.id, body);
       toast(isNew ? 'Produit créé' : 'Produit modifié');
@@ -158,7 +181,7 @@ function ProductForm({ product, categories, onClose, onSaved }) {
   return (
     <Modal title={isNew ? 'Nouveau produit' : `Modifier ${product.name}`} onClose={onClose} size="lg"
       footer={<><button className="btn btn-secondary" onClick={onClose}>Annuler</button>
-        <button className="btn" disabled={busy || !f.sku || !f.name} onClick={save}>Enregistrer</button></>}>
+        <button className="btn" disabled={busy || !f.sku || !f.name || !packagingsValid} onClick={save}>Enregistrer</button></>}>
       <div className="form-grid">
         <div className="field"><label htmlFor="sku">Référence (SKU) *</label><input id="sku" value={f.sku} onChange={set('sku')} /></div>
         <div className="field"><label htmlFor="bc">Code-barres</label><input id="bc" value={f.barcode || ''} onChange={set('barcode')} /></div>
@@ -180,6 +203,50 @@ function ProductForm({ product, categories, onClose, onSaved }) {
         )}
         <div className="field"><label htmlFor="ms">Stock minimal (seuil d'alerte)</label><input id="ms" type="number" min="0" step="any" value={f.minStock} onChange={set('minStock')} /></div>
         <div className="field full"><label htmlFor="ds">Description</label><textarea id="ds" value={f.description || ''} onChange={set('description')} /></div>
+      </div>
+
+      <div className="packagings mt">
+        <div className="flex">
+          <h3 style={{ margin: 0 }}>Conditionnements (vente et achat en gros)</h3>
+          <span className="spacer" />
+          <button type="button" className="btn btn-secondary btn-sm" onClick={addPk}>＋ Ajouter un conditionnement</button>
+        </div>
+        <p className="muted">Prix au détail : {money(f.salePrice)} par {f.unit || 'unité'}. Un conditionnement (carton, paquet…)
+          contient plusieurs {f.unit || 'unités'} et a son propre prix de gros. Le stock reste compté en {f.unit || 'unités'}.</p>
+        {packagings.length > 0 && (
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Nom</th><th className="num">Contient ({f.unit || 'unités'})</th><th className="num">Prix de vente (Ar)</th>
+                <th className="num">Prix par {f.unit || 'unité'}</th><th>Code-barres</th><th>Actif</th><th /></tr></thead>
+              <tbody>
+                {packagings.map((pk, i) => {
+                  const perUnit = Number(pk.factor) > 0 ? Number(pk.salePrice) / Number(pk.factor) : 0;
+                  const saving = Number(f.salePrice) > 0 ? Math.round((1 - perUnit / Number(f.salePrice)) * 100) : 0;
+                  return (
+                    <tr key={pk.id || `new-${i}`}>
+                      <td><input aria-label="Nom du conditionnement" list="packaging-names" maxLength={30} value={pk.name}
+                        onChange={(e) => setPk(i, 'name', e.target.value)} /></td>
+                      <td className="num"><input className="qty-input" type="number" min="0.001" step="any" aria-label="Nombre d'unités"
+                        value={pk.factor} onChange={(e) => setPk(i, 'factor', e.target.value)} /></td>
+                      <td className="num"><input className="price-input" type="number" min="0" aria-label="Prix du conditionnement"
+                        value={pk.salePrice} onChange={(e) => setPk(i, 'salePrice', e.target.value)} /></td>
+                      <td className="num">{money(perUnit)}
+                        {saving > 0 && <div className="muted">−{saving} % vs détail</div>}</td>
+                      <td><input aria-label="Code-barres du conditionnement" value={pk.barcode || ''}
+                        onChange={(e) => setPk(i, 'barcode', e.target.value)} /></td>
+                      <td><input type="checkbox" aria-label="Conditionnement actif" checked={pk.active !== false}
+                        onChange={(e) => setPk(i, 'active', e.target.checked)} /></td>
+                      <td><button type="button" className="btn btn-link danger" aria-label={`Supprimer ${pk.name}`}
+                        title="Supprimer" onClick={() => removePk(i)}>✕</button></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <datalist id="packaging-names"><option value="Carton" /><option value="Paquet" /><option value="Pack" />
+          <option value="Sac" /><option value="Caisse" /><option value="Boîte" /><option value="Douzaine" /></datalist>
       </div>
     </Modal>
   );

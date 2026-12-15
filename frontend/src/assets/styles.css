@@ -192,9 +192,22 @@ textarea { min-height: 70px; resize: vertical; }
 .pos { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(360px, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 1100px) { .pos { grid-template-columns: 1fr; } }
 .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
-.product-tile { text-align: left; border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: #fff; cursor: pointer; font: inherit; }
-.product-tile:hover:not(:disabled) { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
-.product-tile:disabled { opacity: .5; cursor: not-allowed; }
+/* Tuile produit : la zone principale ajoute au détail, les boutons dessous ajoutent un conditionnement (gros) */
+.product-tile { display: flex; flex-direction: column; gap: 6px; text-align: left; border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: #fff; }
+.product-tile:hover:not(.is-disabled) { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.product-tile.is-disabled { opacity: .5; }
+.tile-main { all: unset; display: block; cursor: pointer; border-radius: 4px; }
+.tile-main:disabled { cursor: not-allowed; }
+.tile-main:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.tile-pack {
+  font: inherit; font-size: 12px; text-align: left; padding: 4px 8px; border-radius: 6px; cursor: pointer;
+  border: 1px dashed var(--primary); background: var(--primary-soft); color: var(--text);
+  display: flex; justify-content: space-between; gap: 6px;
+}
+.tile-pack strong { color: var(--primary); white-space: nowrap; }
+.tile-pack:hover:not(:disabled) { border-style: solid; }
+.tile-pack:disabled { opacity: .5; cursor: not-allowed; }
+.unit-select { display: block; margin-top: 2px; font-size: 12px; padding: 2px 4px; max-width: 100%; }
 .product-tile .name { font-weight: 600; margin-bottom: 4px; }
 .product-tile .price { color: var(--primary); font-weight: 700; }
 .product-tile .stock { color: var(--muted); font-size: 12px; }

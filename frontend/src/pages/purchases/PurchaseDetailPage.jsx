@@ -59,7 +59,8 @@ export default function PurchaseDetailPage() {
                   {d.items.map((i) => (
                     <tr key={i.id}>
                       <td>{i.productName} <span className="muted">{i.productSku}</span></td>
-                      <td className="num">{qty(i.quantityOrdered)} {i.unit}</td>
+                      <td className="num">{qty(i.quantityOrdered)} {i.unit}
+                        {Number(i.packagingFactor) !== 1 && <div className="muted">= {qty(Number(i.quantityOrdered) * Number(i.packagingFactor))} {i.baseUnit}</div>}</td>
                       <td className="num">{qty(i.quantityReceived)}</td>
                       <td className="num">{qty(i.quantityRemaining)}</td>
                       <td className="num">{money(i.unitPrice)}</td>

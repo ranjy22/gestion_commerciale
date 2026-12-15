@@ -118,7 +118,8 @@ export default function SaleDetailPage() {
                   {d.items.map((i) => (
                     <tr key={i.id}>
                       <td>{i.productName} <span className="muted">{i.productSku}</span></td>
-                      <td className="num">{qty(i.quantity)} {i.unit}</td>
+                      <td className="num">{qty(i.soldQuantity ?? i.quantity)} {i.soldUnit || i.unit}
+                        {i.soldUnit && i.soldUnit !== i.unit && <div className="muted">= {qty(i.quantity)} {i.unit}</div>}</td>
                       <td className="num">{money(i.unitPrice)}</td>
                       <td className="num">{Number(i.discountAmount) > 0 ? `-${money(i.discountAmount)}` : '-'}</td>
                       <td className="num">{money(i.lineTotal)}</td>

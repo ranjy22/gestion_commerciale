@@ -11,6 +11,9 @@ import Badge from '../../components/Badge';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
+/** Une ligne par produit et par unité vendue : le même produit peut être pris au détail et en carton. */
+const lineKey = (productId, packagingId) => `${productId}:${packagingId || 0}`;
+
 /**
  * Prise de commande (interface principale du vendeur) : recherche et filtre par catégorie,
  * panier avec boutons + / −, récapitulatif, puis « Enregistrer la commande » qui génère la
@@ -44,11 +47,20 @@ export default function NewSalePage() {
       setGlobalDiscount(Number(d.sale.discountAmount) || 0);
       setNotes(d.notes || '');
       setCart(d.items.map((i) => ({
-        productId: i.productId, name: i.productName, sku: i.productSku, unit: i.unit,
+        key: lineKey(i.productId, i.packagingId), productId: i.productId, packagingId: i.packagingId || null,
+        name: i.productName, sku: i.productSku, baseUnit: i.unit,
+        unitLabel: i.soldUnit || i.unit, factor: Number(i.packagingFactor) || 1, packagings: [],
         stock: null, // la quantité déjà réservée par cette commande lui reste acquise
         catalogPrice: Number(i.unitPrice), unitPrice: Number(i.unitPrice),
-        quantity: Number(i.quantity), discount: Number(i.discountAmount),
+        quantity: Number(i.soldQuantity ?? i.quantity), discount: Number(i.discountAmount),
       })));
+      // conditionnements disponibles, pour pouvoir changer l'unité d'une ligne existante
+      const ids = [...new Set(d.items.map((i) => i.productId))];
+      Promise.all(ids.map((pid) => productsApi.get(pid).catch(() => null))).then((list) => {
+        const byId = Object.fromEntries(list.filter(Boolean).map((p) => [p.id, p]));
+        setCart((c) => c.map((l) => ({ ...l, packagings: byId[l.productId]?.packagings || [],
+          retailPrice: Number(byId[l.productId]?.salePrice ?? l.unitPrice) })));
+      });
     }).catch((e) => toast(errorMessage(e), 'error'));
   }, [id, toast]);
 
@@ -58,48 +70,79 @@ export default function NewSalePage() {
   const total = Math.max(0, round2(subtotal - (Number(globalDiscount) || 0)));
   const itemsCount = cart.length;
 
-  const add = (p) => {
+  /** Quantité du produit déjà dans la commande, en unités de base (pièces), hors une ligne donnée. */
+  const baseInCart = (c, productId, exceptKey) => c
+    .filter((l) => l.productId === productId && l.key !== exceptKey)
+    .reduce((s, l) => s + (Number(l.quantity) || 0) * l.factor, 0);
+
+  /** Vérifie qu'une ligne peut passer à `quantity` sans dépasser le stock disponible (en pièces). */
+  const fits = (c, l, quantity) => {
+    if (l.stock == null) return true;
+    if (baseInCart(c, l.productId, l.key) + quantity * l.factor <= l.stock + 1e-9) return true;
+    toast(`Disponible : ${qty(l.stock)} ${l.baseUnit} au total pour « ${l.name} »`, 'error');
+    return false;
+  };
+
+  /** Ajoute le produit au détail (pièce) ou au conditionnement (carton…) indiqué. */
+  const add = (p, packagingId = null) => {
     const available = Number(p.availableQuantity);
     if (available <= 0) return toast(`« ${p.name} » n'est pas disponible`, 'error');
+    const pk = packagingId ? p.packagings?.find((x) => x.id === packagingId) : null;
+    const key = lineKey(p.id, pk?.id);
     setLastOrder(null);
     setCart((c) => {
-      const existing = c.find((l) => l.productId === p.id);
+      const existing = c.find((l) => l.key === key);
       if (existing) {
-        if (existing.stock != null && Number(existing.quantity) + 1 > existing.stock) {
-          toast(`Disponible : ${qty(available)} ${p.unit}`, 'error');
-          return c;
-        }
-        return c.map((l) => (l.productId === p.id ? { ...l, quantity: Number(l.quantity) + 1 } : l));
+        if (!fits(c, existing, Number(existing.quantity) + 1)) return c;
+        return c.map((l) => (l.key === key ? { ...l, quantity: Number(l.quantity) + 1 } : l));
       }
-      return [...c, { productId: p.id, name: p.name, sku: p.sku, unit: p.unit, stock: available,
-        catalogPrice: Number(p.salePrice), unitPrice: Number(p.salePrice), quantity: 1, discount: 0 }];
+      const price = Number(pk ? pk.salePrice : p.salePrice);
+      const line = { key, productId: p.id, packagingId: pk?.id || null, name: p.name, sku: p.sku, baseUnit: p.unit,
+        unitLabel: pk ? pk.label : p.unit, factor: pk ? Number(pk.factor) : 1, packagings: p.packagings || [],
+        retailPrice: Number(p.salePrice), stock: available, catalogPrice: price, unitPrice: price, quantity: 1, discount: 0 };
+      if (!fits(c, line, 1)) return c;
+      return [...c, line];
     });
   };
 
   const scan = async (e) => {
     if (e.key !== 'Enter' || !term.trim()) return;
     try {
-      add(await productsApi.byCode(term.trim()));
+      const p = await productsApi.byCode(term.trim());
+      add(p, p.scannedPackagingId); // code-barres d'un carton : le carton est ajouté
       setTerm('');
     } catch {
       if (products.data?.content.length === 1) { add(products.data.content[0]); setTerm(''); }
     }
   };
 
-  const update = (pid, k, v) => setCart((c) => c.map((l) => (l.productId === pid ? { ...l, [k]: v } : l)));
+  const update = (key, k, v) => setCart((c) => c.map((l) => (l.key === key ? { ...l, [k]: v } : l)));
 
   /** Boutons + / − : pas de 1, sans descendre sous 1 ni dépasser la disponibilité. */
   const step = (l, delta) => {
     const next = round2((Number(l.quantity) || 0) + delta);
     if (next < 1) return;
-    if (delta > 0 && l.stock != null && next > l.stock) {
-      toast(`Disponible : ${qty(l.stock)} ${l.unit}`, 'error');
-      return;
-    }
-    update(l.productId, 'quantity', next);
+    if (delta > 0 && !fits(cart, l, next)) return;
+    update(l.key, 'quantity', next);
   };
 
-  const remove = (pid) => setCart((c) => c.filter((x) => x.productId !== pid));
+  /** Passe une ligne du détail au gros (ou inversement) : le prix suit l'unité choisie. */
+  const changeUnit = (l, value) => {
+    const pk = value ? l.packagings.find((x) => String(x.id) === value) : null;
+    const key = lineKey(l.productId, pk?.id);
+    if (key === l.key) return;
+    if (cart.some((x) => x.key === key)) {
+      toast(`« ${l.name} » est déjà dans la commande en ${pk ? pk.label : l.baseUnit}`, 'error');
+      return;
+    }
+    const price = Number(pk ? pk.salePrice : l.retailPrice);
+    const next = { ...l, key, packagingId: pk?.id || null, unitLabel: pk ? pk.label : l.baseUnit,
+      factor: pk ? Number(pk.factor) : 1, catalogPrice: price, unitPrice: price, discount: 0 };
+    if (!fits(cart, next, Number(l.quantity) || 1)) return;
+    setCart((c) => c.map((x) => (x.key === l.key ? next : x)));
+  };
+
+  const remove = (key) => setCart((c) => c.filter((x) => x.key !== key));
 
   const reset = () => { setCart([]); setCustomer(null); setGlobalDiscount(0); setNotes(''); };
 
@@ -108,7 +151,7 @@ export default function NewSalePage() {
     const body = {
       customerId: customer?.id || null,
       items: cart.map((l) => ({
-        productId: l.productId, quantity: Number(l.quantity),
+        productId: l.productId, packagingId: l.packagingId || null, quantity: Number(l.quantity),
         unitPrice: Number(l.unitPrice) !== l.catalogPrice ? Number(l.unitPrice) : null,
         discountAmount: Number(l.discount) || null,
       })),
@@ -176,17 +219,32 @@ export default function NewSalePage() {
           <div className="product-grid">
             {products.data?.content.map((p) => {
               const available = Number(p.availableQuantity);
-              const inCart = cart.find((l) => l.productId === p.id);
+              const inCart = cart.filter((l) => l.productId === p.id);
+              const disabled = available <= 0 || locked;
+              // conditionnements vendables : actifs et pas plus grands que le stock disponible
+              const packs = (p.packagings || []).filter((pk) => pk.active);
               return (
-                <button key={p.id} className={`product-tile ${inCart ? 'in-cart' : ''}`} disabled={available <= 0 || locked} onClick={() => add(p)}>
-                  <div className="name">{p.name}</div>
-                  <div className="muted">{p.sku}</div>
-                  <div className="price">{money(p.salePrice)} <span className="muted">/ {p.unit}</span></div>
-                  <div className={`stock ${available <= 0 ? 'danger' : ''}`}>
-                    {available <= 0 ? '⛔ Indisponible' : `✓ Disponible : ${qty(available)} ${p.unit}`}
-                  </div>
-                  {inCart && <div className="in-cart-badge">Dans la commande : {qty(inCart.quantity)}</div>}
-                </button>
+                <div key={p.id} className={`product-tile ${inCart.length ? 'in-cart' : ''} ${disabled ? 'is-disabled' : ''}`}>
+                  <button type="button" className="tile-main" disabled={disabled} onClick={() => add(p)}
+                    aria-label={`Ajouter 1 ${p.unit} de ${p.name}`}>
+                    <div className="name">{p.name}</div>
+                    <div className="muted">{p.sku}</div>
+                    <div className="price">{money(p.salePrice)} <span className="muted">/ {p.unit}</span></div>
+                    <div className={`stock ${available <= 0 ? 'danger' : ''}`}>
+                      {available <= 0 ? '⛔ Indisponible' : `✓ Disponible : ${qty(available)} ${p.unit}`}
+                    </div>
+                  </button>
+                  {packs.map((pk) => (
+                    <button key={pk.id} type="button" className="tile-pack"
+                      disabled={disabled || Number(pk.factor) > available} onClick={() => add(p, pk.id)}
+                      title={Number(pk.factor) > available ? `Stock insuffisant pour un ${pk.label}` : `Ajouter 1 ${pk.label}`}>
+                      ＋ {pk.label} <strong>{money(pk.salePrice)}</strong>
+                    </button>
+                  ))}
+                  {inCart.length > 0 && (
+                    <div className="in-cart-badge">Dans la commande : {inCart.map((l) => `${qty(l.quantity)} ${l.unitLabel}`).join(' + ')}</div>
+                  )}
+                </div>
               );
             })}
             {products.data?.content.length === 0 && <div className="empty">Aucun produit trouvé</div>}
@@ -202,28 +260,40 @@ export default function NewSalePage() {
                 {can('VENTE_REMISE') && <th className="num">Remise</th>}<th className="num">Sous-total</th><th /></tr></thead>
               <tbody>
                 {lines.map((l) => (
-                  <tr key={l.productId}>
-                    <td>{l.name}<div className="muted">{l.unit}</div></td>
+                  <tr key={l.key}>
+                    <td>{l.name}
+                      {/* détail (pièce) ou gros (carton…) : le prix suit l'unité choisie */}
+                      {l.packagings.some((pk) => pk.active || pk.id === l.packagingId) ? (
+                        <select className="unit-select" aria-label={`Unité ${l.name}`} disabled={locked}
+                          value={l.packagingId || ''} onChange={(e) => changeUnit(l, e.target.value)}>
+                          <option value="">{l.baseUnit} (détail)</option>
+                          {l.packagings.filter((pk) => pk.active || pk.id === l.packagingId).map((pk) => (
+                            <option key={pk.id} value={pk.id}>{pk.label} (gros)</option>
+                          ))}
+                        </select>
+                      ) : <div className="muted">{l.unitLabel}</div>}
+                      {l.factor !== 1 && <div className="muted">= {qty((Number(l.quantity) || 0) * l.factor)} {l.baseUnit}</div>}
+                    </td>
                     <td className="num">
                       <div className="qty-stepper">
                         <button type="button" aria-label={`Diminuer ${l.name}`} disabled={locked || Number(l.quantity) <= 1} onClick={() => step(l, -1)}>−</button>
-                        <input type="number" min="0.001" step="any" max={l.stock ?? undefined} aria-label={`Quantité ${l.name}`}
+                        <input type="number" min="0.001" step="any" aria-label={`Quantité ${l.name}`}
                           value={l.quantity} disabled={locked}
-                          onChange={(e) => update(l.productId, 'quantity', e.target.value === '' ? '' : Number(e.target.value))} />
+                          onChange={(e) => update(l.key, 'quantity', e.target.value === '' ? '' : Number(e.target.value))} />
                         <button type="button" aria-label={`Augmenter ${l.name}`} disabled={locked} onClick={() => step(l, 1)}>+</button>
                       </div>
                     </td>
                     <td className="num">{can('VENTE_MODIFIER_PRIX')
                       ? <input className="price-input" type="number" min="0" aria-label={`Prix ${l.name}`} value={l.unitPrice}
-                        onChange={(e) => update(l.productId, 'unitPrice', e.target.value)} />
+                        onChange={(e) => update(l.key, 'unitPrice', e.target.value)} />
                       : money(l.unitPrice)}</td>
                     {can('VENTE_REMISE') && (
                       <td className="num"><input className="price-input" type="number" min="0" aria-label={`Remise ${l.name}`}
-                        value={l.discount} onChange={(e) => update(l.productId, 'discount', e.target.value)} /></td>
+                        value={l.discount} onChange={(e) => update(l.key, 'discount', e.target.value)} /></td>
                     )}
                     <td className="num strong">{money(l.total)}</td>
                     <td><button className="btn btn-link danger" aria-label={`Supprimer ${l.name}`} title="Supprimer l'article"
-                      disabled={locked} onClick={() => remove(l.productId)}>✕</button></td>
+                      disabled={locked} onClick={() => remove(l.key)}>✕</button></td>
                   </tr>
                 ))}
               </tbody>

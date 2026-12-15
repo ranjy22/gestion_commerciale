@@ -12,6 +12,7 @@ import com.gestion.inventory.StockMovementType;
 import com.gestion.inventory.StockService;
 import com.gestion.payment.PaymentService;
 import com.gestion.product.Product;
+import com.gestion.product.ProductPackaging;
 import com.gestion.product.ProductRepository;
 import com.gestion.purchase.PurchaseDtos.*;
 import com.gestion.security.SecurityUtils;
@@ -127,14 +128,21 @@ public class PurchaseService {
                         .toPlainString() + ")");
             }
             Product product = products.get(item.getProduct().getId());
-            updateAverageCost(product, qty, item.getUnitPrice());
+            // Achat au carton : le stock (en unités de base) reçoit cartons × coefficient,
+            // et le coût d'une unité de base vaut le prix du carton / coefficient.
+            BigDecimal factor = item.getPackagingFactor();
+            BigDecimal baseQty = qty.multiply(factor).setScale(3, RoundingMode.HALF_UP);
+            BigDecimal baseUnitCost = item.getUnitPrice().divide(factor, 4, RoundingMode.HALF_UP);
+            updateAverageCost(product, baseQty, baseUnitCost);
             String reason = "Réception " + purchase.getReference()
+                    + (item.getPackagingName() != null ? " (" + qty.stripTrailingZeros().toPlainString() + " "
+                    + item.getPurchaseUnit() + ")" : "")
                     + (req.notes() != null && !req.notes().isBlank() ? " - " + req.notes().trim() : "");
-            stockService.applyMovement(product, StockMovementType.ENTREE_ACHAT, qty,
+            stockService.applyMovement(product, StockMovementType.ENTREE_ACHAT, baseQty,
                     reason.length() > 255 ? reason.substring(0, 255) : reason, "ACHAT", purchase.getId(),
                     purchase.getReference());
             item.setQuantityReceived(item.getQuantityReceived().add(qty));
-            details.append(" | ").append(product.getSku()).append(" +").append(qty.stripTrailingZeros().toPlainString());
+            details.append(" | ").append(product.getSku()).append(" +").append(baseQty.stripTrailingZeros().toPlainString());
         }
 
         boolean complete = purchase.getItems().stream().allMatch(i -> i.getRemainingQuantity().signum() <= 0);
@@ -204,6 +212,13 @@ public class PurchaseService {
                     .orElseThrow(() -> new ResourceNotFoundException("Produit", line.productId()));
             PurchaseItem item = new PurchaseItem();
             item.setProduct(product);
+            if (line.packagingId() != null) {
+                ProductPackaging packaging = product.findPackaging(line.packagingId())
+                        .orElseThrow(() -> new BusinessException("Conditionnement inconnu pour « " + product.getName() + " »"));
+                item.setPackaging(packaging);
+                item.setPackagingName(packaging.getName());
+                item.setPackagingFactor(packaging.getFactor());
+            }
             item.setQuantityOrdered(line.quantity());
             item.setUnitPrice(Money.of(line.unitPrice()));
             item.setLineTotal(Money.of(item.getUnitPrice().multiply(line.quantity())));
@@ -218,7 +233,7 @@ public class PurchaseService {
         BigDecimal stock = product.getQuantity().max(BigDecimal.ZERO);
         BigDecimal newQty = stock.add(qty);
         if (newQty.signum() <= 0) {
-            product.setPurchasePrice(unitPrice);
+            product.setPurchasePrice(unitPrice.setScale(2, RoundingMode.HALF_UP));
             return;
         }
         BigDecimal value = stock.multiply(product.getPurchasePrice()).add(qty.multiply(unitPrice));

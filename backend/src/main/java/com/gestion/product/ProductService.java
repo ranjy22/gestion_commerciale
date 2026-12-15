@@ -12,6 +12,7 @@ import com.gestion.common.util.Pages;
 import com.gestion.inventory.StockMovementType;
 import com.gestion.inventory.StockService;
 import com.gestion.product.ProductDtos.ImportResult;
+import com.gestion.product.ProductDtos.PackagingRequest;
 import com.gestion.product.ProductDtos.ProductRequest;
 import com.gestion.product.ProductDtos.ProductResponse;
 import com.gestion.security.SecurityUtils;
@@ -31,7 +32,12 @@ import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -45,6 +51,7 @@ public class ProductService {
     private final CategoryService categoryService;
     private final StockService stockService;
     private final AuditService auditService;
+    private final ProductPackagingRepository packagingRepository;
 
     @Transactional(readOnly = true)
     public PageResponse<ProductResponse> search(String search, Long categoryId, Boolean active, boolean lowStock,
@@ -59,9 +66,15 @@ public class ProductService {
             }
             if (search != null && !search.isBlank()) {
                 String like = "%" + search.trim().toLowerCase() + "%";
+                // code-barres d'un conditionnement (carton scanné) : le produit est trouvé aussi
+                var packagingBarcode = q.subquery(Long.class);
+                var pk = packagingBarcode.from(ProductPackaging.class);
+                packagingBarcode.select(pk.get("id"))
+                        .where(cb.equal(pk.get("product"), root), cb.equal(pk.get("barcode"), search.trim()));
                 p.add(cb.or(cb.like(cb.lower(root.get("name")), like),
                         cb.like(cb.lower(root.get("sku")), like),
-                        cb.equal(root.get("barcode"), search.trim())));
+                        cb.equal(root.get("barcode"), search.trim()),
+                        cb.exists(packagingBarcode)));
             }
             if (categoryId != null) p.add(cb.equal(root.get("category").get("id"), categoryId));
             if (activeFilter != null) p.add(cb.equal(root.get("active"), activeFilter));
@@ -79,10 +92,16 @@ public class ProductService {
 
     @Transactional(readOnly = true)
     public ProductResponse findByBarcode(String code) {
+        boolean admin = SecurityUtils.currentUser().isAdmin();
+        // Carton scanné : on renvoie le produit en indiquant le conditionnement à ajouter
+        var packaging = packagingRepository.findByBarcode(code.trim()).filter(pk -> admin || pk.isActive());
+        if (packaging.isPresent()) {
+            return ProductResponse.from(packaging.get().getProduct(), admin, packaging.get().getId());
+        }
         Product p = repository.findByBarcode(code.trim())
                 .or(() -> repository.findBySkuIgnoreCase(code.trim()))
                 .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "Aucun produit pour le code " + code));
-        return ProductResponse.from(p, SecurityUtils.currentUser().isAdmin());
+        return ProductResponse.from(p, admin);
     }
 
     @Transactional
@@ -105,10 +124,15 @@ public class ProductService {
         Product p = get(id);
         checkUnique(req, id);
         BigDecimal oldPrice = p.getSalePrice();
+        String oldPackagings = describePackagings(p);
         apply(p, req);
         String details = p.getSku();
         if (oldPrice.compareTo(p.getSalePrice()) != 0) {
             details += " - prix de vente " + oldPrice.toPlainString() + " -> " + p.getSalePrice().toPlainString();
+        }
+        String newPackagings = describePackagings(p);
+        if (!oldPackagings.equals(newPackagings)) {
+            details += " - conditionnements [" + oldPackagings + "] -> [" + newPackagings + "]";
         }
         auditService.log("MODIFICATION_PRODUIT", "PRODUCT", id, details);
         return ProductResponse.from(p, true);
@@ -220,6 +244,68 @@ public class ProductService {
         p.setSalePrice(Money.of(req.salePrice()));
         p.setMinStock(req.minStock());
         p.setUnit(req.unit().trim());
+        if (req.packagings() != null) {
+            applyPackagings(p, req.packagings());
+        }
+    }
+
+    /**
+     * Remplace la liste des conditionnements : ceux qui portent un id sont modifiés, les autres créés,
+     * ceux qui ne figurent plus dans la liste sont supprimés (les ventes et achats passés gardent
+     * leur copie du nom et du coefficient).
+     */
+    private void applyPackagings(Product p, List<PackagingRequest> requests) {
+        Map<Long, ProductPackaging> existing = p.getPackagings().stream()
+                .filter(pk -> pk.getId() != null)
+                .collect(Collectors.toMap(ProductPackaging::getId, Function.identity()));
+        Set<String> names = new HashSet<>();
+        Set<String> barcodes = new HashSet<>();
+        String productBarcode = p.getBarcode();
+        List<ProductPackaging> kept = new ArrayList<>();
+        for (PackagingRequest r : requests) {
+            String name = r.name().trim();
+            if (!names.add(name.toLowerCase())) {
+                throw new BusinessException("Le conditionnement « " + name + " » est défini deux fois");
+            }
+            if (name.equalsIgnoreCase(p.getUnit())) {
+                throw new BusinessException("« " + name + " » est déjà l'unité de base du produit");
+            }
+            String barcode = r.barcode() == null || r.barcode().isBlank() ? null : r.barcode().trim();
+            if (barcode != null) {
+                if (!barcodes.add(barcode) || barcode.equals(productBarcode)
+                        || repository.findByBarcode(barcode).isPresent()
+                        || (p.getId() != null && packagingRepository.existsByBarcodeAndProductIdNot(barcode, p.getId()))
+                        || (p.getId() == null && packagingRepository.findByBarcode(barcode).isPresent())) {
+                    throw new BusinessException(HttpStatus.CONFLICT,
+                            "Le code-barres " + barcode + " (" + name + ") est déjà utilisé");
+                }
+            }
+            ProductPackaging pk;
+            if (r.id() != null) {
+                pk = existing.get(r.id());
+                if (pk == null) {
+                    throw new BusinessException("Le conditionnement " + r.id() + " n'appartient pas à ce produit");
+                }
+            } else {
+                pk = new ProductPackaging();
+                pk.setProduct(p);
+            }
+            pk.setName(name);
+            pk.setFactor(r.factor().setScale(3, java.math.RoundingMode.HALF_UP));
+            pk.setBarcode(barcode);
+            pk.setSalePrice(Money.of(r.salePrice()));
+            pk.setActive(r.active() == null || r.active());
+            kept.add(pk);
+        }
+        // orphanRemoval : les conditionnements absents de la liste sont supprimés
+        p.getPackagings().removeIf(pk -> !kept.contains(pk));
+        kept.stream().filter(pk -> !p.getPackagings().contains(pk)).forEach(p.getPackagings()::add);
+    }
+
+    private static String describePackagings(Product p) {
+        return p.getPackagings().stream()
+                .map(pk -> pk.getLabel() + " " + pk.getSalePrice().toPlainString() + (pk.isActive() ? "" : " (inactif)"))
+                .collect(Collectors.joining(", "));
     }
 
     private void checkUnique(ProductRequest req, Long id) {
@@ -227,9 +313,14 @@ public class ProductService {
         if (repository.existsBySkuIgnoreCaseAndIdNot(req.sku().trim(), excluded)) {
             throw new BusinessException(HttpStatus.CONFLICT, "Cette référence (SKU) existe déjà");
         }
-        if (req.barcode() != null && !req.barcode().isBlank()
-                && repository.existsByBarcodeAndIdNot(req.barcode().trim(), excluded)) {
-            throw new BusinessException(HttpStatus.CONFLICT, "Ce code-barres est déjà utilisé");
+        if (req.barcode() != null && !req.barcode().isBlank()) {
+            String barcode = req.barcode().trim();
+            if (repository.existsByBarcodeAndIdNot(barcode, excluded)) {
+                throw new BusinessException(HttpStatus.CONFLICT, "Ce code-barres est déjà utilisé");
+            }
+            if (packagingRepository.existsByBarcodeAndProductIdNot(barcode, excluded)) {
+                throw new BusinessException(HttpStatus.CONFLICT, "Ce code-barres est déjà celui d'un conditionnement");
+            }
         }
     }
 

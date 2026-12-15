@@ -17,8 +17,12 @@ public final class SaleDtos {
 
     public record SaleItemRequest(
             @NotNull(message = "Produit obligatoire") Long productId,
+            /* Conditionnement vendu (carton…) : absent = vente au détail dans l'unité de base. */
+            Long packagingId,
+            /* Quantité dans l'unité vendue : nombre de conditionnements si packagingId est renseigné. */
             @NotNull @DecimalMin(value = "0.001", message = "La quantité doit être positive") BigDecimal quantity,
-            /* Prix unitaire : facultatif, prix catalogue par défaut (le modifier exige VENTE_MODIFIER_PRIX). */
+            /* Prix de l'unité vendue : facultatif, prix catalogue (ou du conditionnement) par défaut ;
+               le modifier exige VENTE_MODIFIER_PRIX. */
             @DecimalMin(value = "0", message = "Prix invalide") BigDecimal unitPrice,
             @DecimalMin(value = "0", message = "Remise invalide") BigDecimal discountAmount) {
     }
@@ -42,12 +46,19 @@ public final class SaleDtos {
             @DecimalMin(value = "0") BigDecimal amountTendered) {
     }
 
+    /**
+     * quantity / unit : unités de base (stock). soldQuantity / soldUnit : ce qui a été vendu
+     * (ex. 2 « Carton de 24 ») ; unitPrice est le prix de l'unité vendue.
+     */
     public record SaleItemResponse(Long id, Long productId, String productName, String productSku, String unit,
                                    BigDecimal quantity, BigDecimal unitPrice, BigDecimal discountAmount,
-                                   BigDecimal lineTotal) {
+                                   BigDecimal lineTotal, Long packagingId, String packagingName,
+                                   BigDecimal packagingFactor, BigDecimal soldQuantity, String soldUnit) {
         public static SaleItemResponse from(SaleItem i) {
             return new SaleItemResponse(i.getId(), i.getProduct().getId(), i.getProductName(), i.getProductSku(),
-                    i.getUnit(), i.getQuantity(), i.getUnitPrice(), i.getDiscountAmount(), i.getLineTotal());
+                    i.getUnit(), i.getQuantity(), i.getUnitPrice(), i.getDiscountAmount(), i.getLineTotal(),
+                    i.getPackaging() != null ? i.getPackaging().getId() : null, i.getPackagingName(),
+                    i.getPackagingFactor(), i.getSoldQuantity(), i.getSoldUnit());
         }
     }
 

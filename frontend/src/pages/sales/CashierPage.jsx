@@ -187,7 +187,8 @@ function Checkout({ detail, onDone, onClose }) {
           {detail.items.map((i) => (
             <tr key={i.id}>
               <td>{i.productName}</td>
-              <td className="num">{qty(i.quantity)} {i.unit}</td>
+              <td className="num">{qty(i.soldQuantity ?? i.quantity)} {i.soldUnit || i.unit}
+                {i.soldUnit && i.soldUnit !== i.unit && <div className="muted">= {qty(i.quantity)} {i.unit}</div>}</td>
               <td className="num">{money(i.unitPrice)}</td>
               <td className="num">{money(i.lineTotal)}</td>
             </tr>

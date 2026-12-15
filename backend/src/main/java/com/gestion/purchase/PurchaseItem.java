@@ -1,6 +1,7 @@
 package com.gestion.purchase;
 
 import com.gestion.product.Product;
+import com.gestion.product.ProductPackaging;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -38,7 +39,25 @@ public class PurchaseItem {
     @Column(name = "line_total", nullable = false, precision = 15, scale = 2)
     private BigDecimal lineTotal;
 
+    // ---- Achat au conditionnement : quantités et prix ci-dessus sont alors exprimés en
+    // ---- conditionnements (ex. cartons) ; le stock reçoit quantité × packagingFactor.
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "packaging_id")
+    private ProductPackaging packaging;
+
+    @Column(name = "packaging_name", length = 30)
+    private String packagingName;
+
+    @Column(name = "packaging_factor", nullable = false, precision = 15, scale = 3)
+    private BigDecimal packagingFactor = BigDecimal.ONE;
+
     public BigDecimal getRemainingQuantity() {
         return quantityOrdered.subtract(quantityReceived);
+    }
+
+    /** Unité d'achat : « Carton de 24 » ou l'unité de base du produit. */
+    public String getPurchaseUnit() {
+        return packagingName != null ? ProductPackaging.label(packagingName, packagingFactor) : product.getUnit();
     }
 }

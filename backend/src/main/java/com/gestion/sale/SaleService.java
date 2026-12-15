@@ -21,6 +21,7 @@ import com.gestion.payment.PaymentRepository;
 import com.gestion.payment.PaymentService;
 import com.gestion.payment.PaymentStatus;
 import com.gestion.product.Product;
+import com.gestion.product.ProductPackaging;
 import com.gestion.product.ProductRepository;
 import com.gestion.sale.SaleDtos.*;
 import com.gestion.security.SecurityUtils;
@@ -38,6 +39,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
@@ -454,8 +456,19 @@ public class SaleService {
             Product p = products.get(line.productId());
             if (p == null) throw new ResourceNotFoundException("Produit", line.productId());
             if (!p.isActive()) throw new BusinessException("Le produit « " + p.getName() + " » n'est plus en vente");
-            BigDecimal price = line.unitPrice() == null ? p.getSalePrice() : Money.of(line.unitPrice());
-            if (price.compareTo(p.getSalePrice()) != 0) {
+            // Vente en gros : au conditionnement (carton…) à son propre prix ; le stock est en unités de base
+            ProductPackaging packaging = null;
+            if (line.packagingId() != null) {
+                packaging = p.findPackaging(line.packagingId())
+                        .orElseThrow(() -> new BusinessException("Conditionnement inconnu pour « " + p.getName() + " »"));
+                if (!packaging.isActive()) {
+                    throw new BusinessException("Le conditionnement « " + packaging.getLabel() + " » de « "
+                            + p.getName() + " » n'est plus en vente");
+                }
+            }
+            BigDecimal catalogPrice = packaging != null ? packaging.getSalePrice() : p.getSalePrice();
+            BigDecimal price = line.unitPrice() == null ? catalogPrice : Money.of(line.unitPrice());
+            if (price.compareTo(catalogPrice) != 0) {
                 SecurityUtils.requirePermission(PermissionCodes.VENTE_MODIFIER_PRIX,
                         "Vous n'êtes pas autorisé à modifier le prix de vente (" + p.getName() + ")");
             }
@@ -472,7 +485,15 @@ public class SaleService {
             item.setProductName(p.getName());
             item.setProductSku(p.getSku());
             item.setUnit(p.getUnit());
-            item.setQuantity(line.quantity());
+            if (packaging != null) {
+                item.setPackaging(packaging);
+                item.setPackagingName(packaging.getName());
+                item.setPackagingFactor(packaging.getFactor());
+                item.setPackagingQuantity(line.quantity());
+                item.setQuantity(line.quantity().multiply(packaging.getFactor()).setScale(3, RoundingMode.HALF_UP));
+            } else {
+                item.setQuantity(line.quantity());
+            }
             item.setUnitPrice(price);
             item.setUnitCost(p.getPurchasePrice());
             item.setDiscountAmount(discount);

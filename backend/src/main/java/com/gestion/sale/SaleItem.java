@@ -1,6 +1,7 @@
 package com.gestion.sale;
 
 import com.gestion.product.Product;
+import com.gestion.product.ProductPackaging;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -53,4 +54,34 @@ public class SaleItem {
 
     @Column(name = "line_total", nullable = false, precision = 15, scale = 2)
     private BigDecimal lineTotal;
+
+    // ---- Vente au conditionnement (gros). quantity reste en unités de base ; unitPrice est
+    // ---- alors le prix d'un conditionnement et packagingQuantity le nombre de conditionnements.
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "packaging_id")
+    private ProductPackaging packaging;
+
+    @Column(name = "packaging_name", length = 30)
+    private String packagingName;
+
+    @Column(name = "packaging_factor", nullable = false, precision = 15, scale = 3)
+    private BigDecimal packagingFactor = BigDecimal.ONE;
+
+    @Column(name = "packaging_quantity", precision = 15, scale = 3)
+    private BigDecimal packagingQuantity;
+
+    public boolean isSoldByPackaging() {
+        return packagingQuantity != null;
+    }
+
+    /** Quantité telle que vendue (conditionnements ou unités de base). */
+    public BigDecimal getSoldQuantity() {
+        return isSoldByPackaging() ? packagingQuantity : quantity;
+    }
+
+    /** Unité telle que vendue, ex. « Carton de 24 » ou « pièce ». */
+    public String getSoldUnit() {
+        return isSoldByPackaging() ? ProductPackaging.label(packagingName, packagingFactor) : unit;
+    }
 }

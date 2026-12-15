@@ -25,6 +25,7 @@ CLIENT ──► VENDEUR ──────────────► CAISSE (a
 - **Réservation du stock.** Une réservation expirée est libérée automatiquement (tâche planifiée chaque minute). La commande reste dans la file ; à l'encaissement, le stock disponible est revérifié.
 - **Traçabilité.** Chaque vente enregistre le vendeur qui a créé la commande et l'administrateur qui a reçu le paiement ; ce dernier est consultable dans l'application mais n'est pas imprimé sur le ticket.
 - **Imprimante indisponible.** Le paiement est enregistré avant l'impression ; le ticket se réimprime depuis « Factures et tickets » (mention DUPLICATA), sans créer de nouvelle vente.
+- **Détail et gros.** Le stock est toujours compté dans l'unité de base du produit (la pièce). Chaque produit peut avoir des conditionnements (« Carton de 24 », « Paquet de 6 »…), chacun avec son prix de vente, qui est le prix de gros, et son propre code-barres. À la vente, chaque ligne est à la pièce ou au carton : le stock baisse de quantité × coefficient. À l'achat, on commande et on réceptionne en cartons : le stock reçoit cartons × coefficient, et le coût d'une pièce vaut prix du carton / coefficient. Le ticket affiche ce qui a été vendu (« 2 Carton de 24 »).
 - **Correspondance avec les tables proposées.** `orders` = `sales`, `order_items` = `sale_items`, `receipts` = `invoices` (tickets) ; le stock disponible est `products.quantity - products.reserved_quantity`.
 
 | Couche | Technologie |
@@ -58,11 +59,12 @@ Les migrations **Flyway** s'exécutent automatiquement au démarrage du backend 
 | V1 | `V1__schema_initial.sql` | Les 18 tables (users, roles, permissions, user_roles, user_permissions, login_history, company_settings, document_sequences, categories, products, customers, suppliers, payment_methods, purchases, purchase_items, sales, sale_items, stock_movements, payments, invoices, audit_logs), les contraintes et les index |
 | V2 | `V2__donnees_initiales.sql` | Rôles, permissions du vendeur, modes de paiement (Espèces, MVola, Orange Money, Airtel Money, virement, chèque), paramètres de l'entreprise, compte administrateur |
 | V3 | `V3__circuit_commande_caisse.sql` | Statuts des commandes, encaisseur et horodatages sur les ventes, réservation de stock (`products.reserved_quantity`), durée de réservation ; reprise des ventes existantes (`VALIDEE` → `PAYEE`) |
-| V5 | `V5__modification_commande_avant_paiement.sql` | Le vendeur modifie sa commande sans permission spéciale tant qu'elle n'est pas prise en charge (suppression de `COMMANDE_MODIFIER`) |
 | V4 | `V4__repartition_vendeur_administrateur.sql` | Suppression des permissions qui donnaient au vendeur accès à l'argent ou aux tickets (encaisser, imprimer, crédit, annuler ses ventes) |
+| V5 | `V5__modification_commande_avant_paiement.sql` | Le vendeur modifie sa commande sans permission spéciale tant qu'elle n'est pas prise en charge (suppression de `COMMANDE_MODIFIER`) |
+| V6 | `V6__conditionnements_produits.sql` | Vente et achat en gros : table `product_packagings` (carton, paquet… avec coefficient, code-barres et prix), conditionnement mémorisé sur `sale_items` et `purchase_items` |
 
 Hibernate est en `ddl-auto: validate` : il vérifie le schéma au démarrage mais ne le modifie jamais.
-**Pour faire évoluer la base**, ajoutez un nouveau fichier `V6__description.sql`, sans jamais modifier une migration déjà appliquée.
+**Pour faire évoluer la base**, ajoutez un nouveau fichier `V7__description.sql`, sans jamais modifier une migration déjà appliquée.
 
 L'historique des migrations appliquées se consulte dans la table `flyway_schema_history`.
 
