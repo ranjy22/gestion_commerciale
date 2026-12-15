@@ -45,6 +45,14 @@ function LogoutIcon() {
 
 const SPACE = { ADMIN: 'Espace administrateur et caisse', VENDEUR: 'Espace vendeur' };
 
+/** Initiales affichées dans l'avatar : première lettre des deux premiers mots, ou deux lettres d'un mot seul. */
+function initials(name) {
+  const words = (name || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  const letters = words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0];
+  return letters.toUpperCase();
+}
+
 export default function MainLayout() {
   const { user, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
@@ -62,12 +70,12 @@ export default function MainLayout() {
           ))}
         </nav>
         <div className="sidebar-footer">
-          <div className="who">{user.fullName}</div>
-          <div>{label(user.role)}</div>
-          <div className="flex mt">
-            {/* le vendeur a « Mon profil » dans son menu */}
-            {isAdmin && <NavLink to="/profile" style={{ color: '#fff' }}>Mon compte</NavLink>}
-            <span className="spacer" />
+          <div className="user-box">
+            <span className="avatar" aria-hidden="true">{initials(user.fullName)}</span>
+            <div className="user-info">
+              <NavLink to="/profile" className="who" title="Mon compte">{user.fullName}</NavLink>
+              <div className="user-role">{label(user.role)}</div>
+            </div>
             <button type="button" className="icon-btn logout-btn" aria-label="Déconnexion" title="Déconnexion"
               onClick={async () => { await logout(); navigate('/login'); }}>
               <LogoutIcon />
