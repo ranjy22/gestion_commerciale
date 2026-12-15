@@ -9,6 +9,8 @@ import { money, qty, PAGE_SIZE } from '../../utils/format';
 import CustomerPicker from '../../components/CustomerPicker';
 import Badge from '../../components/Badge';
 import Pagination from '../../components/Pagination';
+import StockPacks from '../../components/StockPacks';
+import PriceList from '../../components/PriceList';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -244,9 +246,9 @@ export default function NewSalePage() {
                       <tr key={p.id} className={inCart.length ? 'in-cart-row' : ''}>
                         <td><strong>{p.name}</strong> <span className="muted">{p.sku}</span>
                           {inCart.length > 0 && <div className="in-cart-badge">Dans la commande : {inCart.map((l) => `${qty(l.quantity)} ${l.unitLabel}`).join(' + ')}</div>}</td>
-                        <td className="num">{money(p.salePrice)} <span className="muted">/ {p.unit}</span>
-                          {packs.map((pk) => <div key={pk.id} className="muted">{money(pk.salePrice)} / {pk.label}</div>)}</td>
-                        <td className={`num ${available <= 0 ? 'danger' : ''}`}>{available <= 0 ? 'Indisponible' : `${qty(available)} ${p.unit}`}</td>
+                        <td className="num"><PriceList unit={p.unit} price={p.salePrice} packagings={packs} /></td>
+                        <td className={`num ${available <= 0 ? 'danger' : ''}`}>{available <= 0 ? 'Indisponible' : `${qty(available)} ${p.unit}`}
+                          {available > 0 && <StockPacks quantity={available} unit={p.unit} packagings={packs} />}</td>
                         <td className="list-actions">
                           <button type="button" className="btn btn-secondary btn-sm" disabled={disabled} onClick={() => add(p)}
                             aria-label={`Ajouter 1 ${p.unit} de ${p.name}`}>＋ {p.unit}</button>
@@ -276,16 +278,17 @@ export default function NewSalePage() {
                     aria-label={`Ajouter 1 ${p.unit} de ${p.name}`}>
                     <div className="name">{p.name}</div>
                     <div className="muted">{p.sku}</div>
-                    <div className="price">{money(p.salePrice)} <span className="muted">/ {p.unit}</span></div>
+                    <div className="price"><PriceList unit={p.unit} price={p.salePrice} packagings={packs} /></div>
                     <div className={`stock ${available <= 0 ? 'danger' : ''}`}>
                       {available <= 0 ? '⛔ Indisponible' : `✓ Disponible : ${qty(available)} ${p.unit}`}
                     </div>
+                    {available > 0 && <StockPacks quantity={available} unit={p.unit} packagings={packs} />}
                   </button>
                   {packs.map((pk) => (
                     <button key={pk.id} type="button" className="tile-pack"
                       disabled={disabled || Number(pk.factor) > available} onClick={() => add(p, pk.id)}
                       title={Number(pk.factor) > available ? `Stock insuffisant pour un ${pk.label}` : `Ajouter 1 ${pk.label}`}>
-                      ＋ {pk.label} <strong>{money(pk.salePrice)}</strong>
+                      ＋ Ajouter 1 {pk.label}
                     </button>
                   ))}
                   {inCart.length > 0 && (

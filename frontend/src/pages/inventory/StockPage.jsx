@@ -6,6 +6,7 @@ import { errorMessage } from '../../services/api';
 import { productsApi, stockApi } from '../../services/endpoints';
 import { dateTime, label, money, qty, LABELS, PAGE_SIZE } from '../../utils/format';
 import Loader from '../../components/Loader';
+import StockPacks from '../../components/StockPacks';
 import Pagination from '../../components/Pagination';
 import Badge from '../../components/Badge';
 
@@ -54,7 +55,8 @@ function StockState() {
               <thead><tr><th>Produit</th><th>Catégorie</th><th className="num">Stock</th><th className="num">Seuil</th><th>État</th></tr></thead>
               <tbody>{alerts.data?.map((p) => (
                 <tr key={p.id}><td>{p.name} <span className="muted">{p.sku}</span></td><td>{p.categoryName}</td>
-                  <td className="num">{qty(p.quantity)} {p.unit}</td><td className="num">{qty(p.minStock)}</td>
+                  <td className="num">{qty(p.quantity)} {p.unit}<StockPacks quantity={p.quantity} unit={p.unit} packagings={p.packagings} /></td>
+                  <td className="num">{qty(p.minStock)}</td>
                   <td>{Number(p.quantity) <= 0 ? <Badge kind="bad" text="⛔ Rupture" /> : <Badge kind="warn" text="⚠ Stock faible" />}</td></tr>
               ))}</tbody>
             </table>
@@ -174,7 +176,7 @@ function Inventory() {
             return (
               <tr key={p.id}>
                 <td>{p.name} <span className="muted">{p.sku}</span></td>
-                <td className="num">{qty(p.quantity)} {p.unit}</td>
+                <td className="num">{qty(p.quantity)} {p.unit}<StockPacks quantity={p.quantity} unit={p.unit} packagings={p.packagings} /></td>
                 <td className="num"><input className="qty-input" type="number" min="0" step="any" aria-label={`Compté ${p.name}`}
                   value={c ?? ''} onChange={(e) => setCounts({ ...counts, [p.id]: e.target.value })} /></td>
                 <td className={`num ${diff < 0 ? 'danger' : diff > 0 ? 'success' : ''}`}>{diff == null ? '' : `${diff > 0 ? '+' : ''}${qty(diff)}`}</td>

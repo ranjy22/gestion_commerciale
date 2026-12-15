@@ -13,7 +13,19 @@ public final class ReportDtos {
     public record DailyPoint(LocalDate date, BigDecimal revenue, long count) {
     }
 
-    public record TopProduct(Long productId, String name, String sku, BigDecimal quantity, BigDecimal revenue) {
+    /**
+     * Produit vendu sur la période. {@code quantity} est le total en unité de base (pièces) ;
+     * la ventilation distingue la vente au détail (à l'unité) et la vente en gros (par conditionnement).
+     */
+    public record TopProduct(Long productId, String name, String sku, String unit, BigDecimal quantity,
+                             BigDecimal revenue, BigDecimal retailQuantity, BigDecimal retailRevenue,
+                             BigDecimal wholesaleQuantity, BigDecimal wholesaleRevenue,
+                             List<PackagingSold> packagings) {
+    }
+
+    /** Quantité vendue d'un conditionnement donné (ex. 12 « Carton de 24 » = 288 pièces). */
+    public record PackagingSold(String name, BigDecimal factor, String label, BigDecimal quantity,
+                                BigDecimal baseQuantity, BigDecimal revenue) {
     }
 
     public record LabelAmount(String label, long count, BigDecimal amount) {
@@ -45,6 +57,6 @@ public final class ReportDtos {
                               BigDecimal discounts, long salesCount, long cancelledCount,
                               List<DailyPoint> evolution, List<TopProduct> topProducts,
                               List<LabelAmount> byCategory, List<LabelAmount> bySeller,
-                              List<LabelAmount> byPaymentMethod) {
+                              List<LabelAmount> byPaymentMethod, List<LabelAmount> bySaleMode) {
     }
 }

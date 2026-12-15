@@ -1,6 +1,7 @@
 package com.gestion.reporting;
 
 import com.gestion.common.util.DateRange;
+import com.gestion.product.ProductPackaging;
 import com.gestion.reporting.ReportDtos.*;
 import com.gestion.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -12,7 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Statistiques calculées directement en SQL (agrégations PostgreSQL). */
 @Service
@@ -129,7 +133,7 @@ public class ReportService {
                 GROUP BY m.name ORDER BY amount DESC
                 """, LABEL_AMOUNT, r.start(), r.end());
         return new SalesReport(r.from(), r.to(), revenue, cost, revenue.subtract(cost), discounts, count, cancelled,
-                evolution(r, null), topProducts(r, 20), byCategory, bySeller(r), byMethod);
+                evolution(r, null), topProducts(r, 20), byCategory, bySeller(r), byMethod, bySaleMode(r));
     }
 
     // ------------------------------------------------------------------ requêtes communes
@@ -144,15 +148,59 @@ public class ReportService {
                 """, r.start(), r.end()).setScale(2, RoundingMode.HALF_UP);
     }
 
+    /**
+     * Produits les plus vendus, avec la ventilation détail / gros : une ligne vendue par conditionnement
+     * (packaging_quantity renseigné) compte « en gros », une ligne à l'unité compte « au détail ».
+     */
     private List<TopProduct> topProducts(DateRange r, int limit) {
-        return jdbc.query("""
-                SELECT si.product_id, MAX(si.product_name) AS name, MAX(si.product_sku) AS sku,
-                       SUM(si.quantity) AS qty, SUM(si.line_total) AS revenue
-                FROM sale_items si JOIN sales s ON s.id = si.sale_id
+        List<TopProduct> top = jdbc.query("""
+                SELECT si.product_id, MAX(si.product_name) AS name, MAX(si.product_sku) AS sku, MAX(p.unit) AS unit,
+                       SUM(si.quantity) AS qty, SUM(si.line_total) AS revenue,
+                       SUM(CASE WHEN si.packaging_quantity IS NULL THEN si.quantity ELSE 0 END) AS retail_qty,
+                       SUM(CASE WHEN si.packaging_quantity IS NULL THEN si.line_total ELSE 0 END) AS retail_revenue,
+                       SUM(CASE WHEN si.packaging_quantity IS NULL THEN 0 ELSE si.quantity END) AS wholesale_qty,
+                       SUM(CASE WHEN si.packaging_quantity IS NULL THEN 0 ELSE si.line_total END) AS wholesale_revenue
+                FROM sale_items si JOIN sales s ON s.id = si.sale_id JOIN products p ON p.id = si.product_id
                 WHERE s.status = 'PAYEE' AND s.sale_date >= ? AND s.sale_date < ?
                 GROUP BY si.product_id ORDER BY qty DESC, revenue DESC LIMIT ?
                 """, (rs, i) -> new TopProduct(rs.getLong("product_id"), rs.getString("name"), rs.getString("sku"),
-                rs.getBigDecimal("qty"), rs.getBigDecimal("revenue")), r.start(), r.end(), limit);
+                rs.getString("unit"), rs.getBigDecimal("qty"), rs.getBigDecimal("revenue"),
+                rs.getBigDecimal("retail_qty"), rs.getBigDecimal("retail_revenue"),
+                rs.getBigDecimal("wholesale_qty"), rs.getBigDecimal("wholesale_revenue"), new ArrayList<>()),
+                r.start(), r.end(), limit);
+        if (top.isEmpty()) {
+            return top;
+        }
+        Map<Long, TopProduct> byId = new HashMap<>();
+        top.forEach(t -> byId.put(t.productId(), t));
+        jdbc.query("""
+                SELECT si.product_id, si.packaging_name AS name, si.packaging_factor AS factor,
+                       SUM(si.packaging_quantity) AS qty, SUM(si.quantity) AS base_qty, SUM(si.line_total) AS revenue
+                FROM sale_items si JOIN sales s ON s.id = si.sale_id
+                WHERE s.status = 'PAYEE' AND s.sale_date >= ? AND s.sale_date < ? AND si.packaging_quantity IS NOT NULL
+                GROUP BY si.product_id, si.packaging_name, si.packaging_factor
+                ORDER BY si.packaging_factor DESC
+                """, rs -> {
+            TopProduct t = byId.get(rs.getLong("product_id"));
+            if (t != null) {
+                String name = rs.getString("name");
+                BigDecimal factor = rs.getBigDecimal("factor");
+                t.packagings().add(new PackagingSold(name, factor, ProductPackaging.label(name, factor),
+                        rs.getBigDecimal("qty"), rs.getBigDecimal("base_qty"), rs.getBigDecimal("revenue")));
+            }
+        }, r.start(), r.end());
+        return top;
+    }
+
+    /** Chiffre d'affaires des lignes vendues à l'unité et par conditionnement (avant remise globale). */
+    private List<LabelAmount> bySaleMode(DateRange r) {
+        return jdbc.query("""
+                SELECT CASE WHEN si.packaging_quantity IS NULL THEN 'Au détail' ELSE 'En gros' END AS label,
+                       COUNT(DISTINCT s.id) AS cnt, SUM(si.line_total) AS amount
+                FROM sale_items si JOIN sales s ON s.id = si.sale_id
+                WHERE s.status = 'PAYEE' AND s.sale_date >= ? AND s.sale_date < ?
+                GROUP BY 1 ORDER BY 1
+                """, LABEL_AMOUNT, r.start(), r.end());
     }
 
     /** Évolution quotidienne, jours sans vente inclus (generate_series). */

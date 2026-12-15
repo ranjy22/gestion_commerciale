@@ -9,6 +9,8 @@ import { downloadBlob, money, qty, today, PAGE_SIZE } from '../../utils/format';
 import Modal from '../../components/Modal';
 import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
+import StockPacks from '../../components/StockPacks';
+import PriceList from '../../components/PriceList';
 import Badge from '../../components/Badge';
 
 const EMPTY = { sku: '', barcode: '', name: '', description: '', categoryId: '', purchasePrice: 0, salePrice: 0,
@@ -104,12 +106,11 @@ export default function ProductsPage() {
                     <td>{p.sku}{p.barcode && <div className="muted">{p.barcode}</div>}</td>
                     <td><strong>{p.name}</strong></td>
                     <td>{p.categoryName}</td>
-                    {isAdmin && <td className="num">{money(p.purchasePrice)}</td>}
-                    <td className="num">{money(p.salePrice)} <span className="muted">/ {p.unit}</span>
-                      {p.packagings?.filter((pk) => pk.active).map((pk) => (
-                        <div key={pk.id} className="muted">{money(pk.salePrice)} / {pk.label}</div>
-                      ))}</td>
+                    {isAdmin && <td className="num"><PriceList unit={p.unit} price={p.purchasePrice} packagings={p.packagings}
+                      packPrice={(pk) => Number(p.purchasePrice) * Number(pk.factor)} showPerUnit={false} /></td>}
+                    <td className="num"><PriceList unit={p.unit} price={p.salePrice} packagings={p.packagings} /></td>
                     <td className="num">{qty(p.quantity)} {p.unit}
+                      <StockPacks quantity={p.quantity} unit={p.unit} packagings={p.packagings} />
                       {Number(p.reservedQuantity) > 0 && <div className="muted">dont {qty(p.reservedQuantity)} réservé · dispo {qty(p.availableQuantity)}</div>}</td>
                     <td>
                       {!p.active ? <Badge kind="neutral" text="Inactif" />
@@ -194,8 +195,8 @@ function ProductForm({ product, categories, onClose, onSaved }) {
         <div className="field"><label htmlFor="un">Unité</label>
           <input id="un" list="units" value={f.unit} onChange={set('unit')} />
           <datalist id="units"><option value="pièce" /><option value="kg" /><option value="litre" /><option value="carton" /><option value="sac" /><option value="mètre" /></datalist></div>
-        <div className="field"><label htmlFor="pp">Prix d'achat (Ar)</label><input id="pp" type="number" min="0" value={f.purchasePrice} onChange={set('purchasePrice')} /></div>
-        <div className="field"><label htmlFor="sp">Prix de vente (Ar)</label><input id="sp" type="number" min="0" value={f.salePrice} onChange={set('salePrice')} /></div>
+        <div className="field"><label htmlFor="pp">Prix d'achat par {f.unit || 'unité'} (Ar)</label><input id="pp" type="number" min="0" value={f.purchasePrice} onChange={set('purchasePrice')} /></div>
+        <div className="field"><label htmlFor="sp">Prix de vente par {f.unit || 'unité'} (Ar)</label><input id="sp" type="number" min="0" value={f.salePrice} onChange={set('salePrice')} /></div>
         {isNew ? (
           <div className="field"><label htmlFor="iq">Stock initial</label><input id="iq" type="number" min="0" step="any" value={f.initialQuantity} onChange={set('initialQuantity')} /></div>
         ) : (

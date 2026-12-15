@@ -346,3 +346,17 @@ textarea { min-height: 70px; resize: vertical; }
   #print-root .ticket { box-shadow: none; padding: 0 2mm; }
   .no-print { display: none !important; }
 }
+
+/* Stock exprimé en conditionnements (« = 2 Carton de 24 + 2 pièce ») */
+.stock-packs { font-size: 12px; color: var(--muted); font-weight: 400; white-space: nowrap; }
+.product-tile .stock-packs { margin-top: 2px; white-space: normal; }
+
+/* Prix à l'unité et par conditionnement (« Pièce 1 000 Ar / Carton de 24 21 600 Ar ») */
+.price-list { display: grid; gap: 2px; }
+.price-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 8px; white-space: nowrap; }
+.price-unit { color: var(--muted); font-weight: 400; font-size: 12px; }
+.price-row strong { color: var(--text); }
+.price-hint { flex-basis: 100%; text-align: right; color: var(--muted); font-size: 11px; font-weight: 400; }
+.product-tile .price-row { justify-content: space-between; }
+.product-tile .price-row strong { color: var(--primary); }
+.product-tile .price-hint { text-align: left; }
