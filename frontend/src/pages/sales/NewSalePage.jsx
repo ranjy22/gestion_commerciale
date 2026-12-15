@@ -5,9 +5,10 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAsync, useDebounce } from '../../hooks/useAsync';
 import { errorMessage } from '../../services/api';
 import { categoriesApi, productsApi, salesApi } from '../../services/endpoints';
-import { money, qty } from '../../utils/format';
+import { money, qty, PAGE_SIZE } from '../../utils/format';
 import CustomerPicker from '../../components/CustomerPicker';
 import Badge from '../../components/Badge';
+import Pagination from '../../components/Pagination';
 
 const round2 = (n) => Math.round(n * 100) / 100;
 
@@ -29,7 +30,13 @@ export default function NewSalePage() {
   const [categoryId, setCategoryId] = useState('');
   const search = useDebounce(term, 250);
   const categories = useAsync(() => categoriesApi.list({ active: true }), []);
-  const products = useAsync(() => productsApi.search({ search, categoryId, size: 30 }), [search, categoryId]);
+  const [productPage, setProductPage] = useState(0);
+  useEffect(() => { setProductPage(0); }, [search, categoryId]);
+  const products = useAsync(() => productsApi.search({ search, categoryId, page: productPage, size: PAGE_SIZE }),
+    [search, categoryId, productPage]);
+  // Affichage des produits en tuiles ou en liste, mémorisé sur ce poste
+  const [view, setView] = useState(() => { try { return localStorage.getItem('pos-view') || 'grid'; } catch { return 'grid'; } });
+  const chooseView = (v) => { setView(v); try { localStorage.setItem('pos-view', v); } catch { /* stockage indisponible */ } };
 
   const [cart, setCart] = useState([]);
   const [customer, setCustomer] = useState(null);
@@ -215,7 +222,47 @@ export default function NewSalePage() {
                 {categories.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
+            <div className="view-toggle" role="group" aria-label="Affichage des produits">
+              <button type="button" className={view === 'grid' ? 'active' : ''} aria-pressed={view === 'grid'}
+                onClick={() => chooseView('grid')} title="Afficher en tuiles">▦ Tuiles</button>
+              <button type="button" className={view === 'list' ? 'active' : ''} aria-pressed={view === 'list'}
+                onClick={() => chooseView('list')} title="Afficher en liste">☰ Liste</button>
+            </div>
           </div>
+          {view === 'list' ? (
+            <div className="table-wrap">
+              <table className="product-list">
+                <thead><tr><th>Produit</th><th className="num">Prix</th><th className="num">Disponible</th><th>Ajouter</th></tr></thead>
+                <tbody>
+                  {products.data?.content.length === 0 && <tr><td colSpan={4} className="empty">Aucun produit trouvé</td></tr>}
+                  {products.data?.content.map((p) => {
+                    const available = Number(p.availableQuantity);
+                    const inCart = cart.filter((l) => l.productId === p.id);
+                    const disabled = available <= 0 || locked;
+                    const packs = (p.packagings || []).filter((pk) => pk.active);
+                    return (
+                      <tr key={p.id} className={inCart.length ? 'in-cart-row' : ''}>
+                        <td><strong>{p.name}</strong> <span className="muted">{p.sku}</span>
+                          {inCart.length > 0 && <div className="in-cart-badge">Dans la commande : {inCart.map((l) => `${qty(l.quantity)} ${l.unitLabel}`).join(' + ')}</div>}</td>
+                        <td className="num">{money(p.salePrice)} <span className="muted">/ {p.unit}</span>
+                          {packs.map((pk) => <div key={pk.id} className="muted">{money(pk.salePrice)} / {pk.label}</div>)}</td>
+                        <td className={`num ${available <= 0 ? 'danger' : ''}`}>{available <= 0 ? 'Indisponible' : `${qty(available)} ${p.unit}`}</td>
+                        <td className="list-actions">
+                          <button type="button" className="btn btn-secondary btn-sm" disabled={disabled} onClick={() => add(p)}
+                            aria-label={`Ajouter 1 ${p.unit} de ${p.name}`}>＋ {p.unit}</button>
+                          {packs.map((pk) => (
+                            <button key={pk.id} type="button" className="btn btn-secondary btn-sm"
+                              disabled={disabled || Number(pk.factor) > available} onClick={() => add(p, pk.id)}
+                              aria-label={`Ajouter 1 ${pk.label} de ${p.name}`}>＋ {pk.label}</button>
+                          ))}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
           <div className="product-grid">
             {products.data?.content.map((p) => {
               const available = Number(p.availableQuantity);
@@ -249,6 +296,8 @@ export default function NewSalePage() {
             })}
             {products.data?.content.length === 0 && <div className="empty">Aucun produit trouvé</div>}
           </div>
+          )}
+          <Pagination page={products.data} onChange={setProductPage} />
         </div>
 
         {/* B + C. Sélection et récapitulatif */}

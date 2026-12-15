@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
-import { useAsync } from '../../hooks/useAsync';
+import { useAsync, usePagedList } from '../../hooks/useAsync';
 import { errorMessage } from '../../services/api';
 import { usersApi } from '../../services/endpoints';
-import { dateTime, label } from '../../utils/format';
+import { dateTime, label, PAGE_SIZE } from '../../utils/format';
 import Modal from '../../components/Modal';
 import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
@@ -26,6 +26,7 @@ export default function UsersPage() {
   const perms = useAsync(() => usersApi.permissions(), []);
   const [editing, setEditing] = useState(null);
   const [resetting, setResetting] = useState(null);
+  const paged = usePagedList(data);
 
   const run = async (fn, msg) => {
     try { await fn(); toast(msg); reload(); } catch (e) { toast(errorMessage(e), 'error'); }
@@ -51,7 +52,7 @@ export default function UsersPage() {
             <table>
               <thead><tr><th>Nom</th><th>Identifiant</th><th>Rôle</th><th>Permissions</th><th>Dernière connexion</th><th>Statut</th><th /></tr></thead>
               <tbody>
-                {data?.map((u) => (
+                {paged.items.map((u) => (
                   <tr key={u.id}>
                     <td><strong>{u.fullName}</strong>{u.phone && <div className="muted">{u.phone}</div>}</td>
                     <td>{u.username}</td>
@@ -79,6 +80,7 @@ export default function UsersPage() {
                 ))}
               </tbody>
             </table>
+            <Pagination page={paged.page} onChange={paged.setPage} />
             <p className="muted">La suppression est logique : le compte reste lié à ses ventes pour la traçabilité.</p>
           </Loader>
         </div>
@@ -163,7 +165,7 @@ function ResetPassword({ user, onClose }) {
 
 function LoginHistory() {
   const [page, setPage] = useState(0);
-  const { data, loading, error } = useAsync(() => usersApi.loginHistory({ page, size: 30 }), [page]);
+  const { data, loading, error } = useAsync(() => usersApi.loginHistory({ page, size: PAGE_SIZE }), [page]);
   return (
     <div className="card">
       <Loader loading={loading && !data} error={error}>

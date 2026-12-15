@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useToast } from '../../contexts/ToastContext';
 import { useAsync, useDebounce } from '../../hooks/useAsync';
 import { errorMessage } from '../../services/api';
 import { productsApi, stockApi } from '../../services/endpoints';
-import { dateTime, label, money, qty, LABELS } from '../../utils/format';
+import { dateTime, label, money, qty, LABELS, PAGE_SIZE } from '../../utils/format';
 import Loader from '../../components/Loader';
 import Pagination from '../../components/Pagination';
 import Badge from '../../components/Badge';
@@ -68,7 +68,7 @@ function StockState() {
 function Movements({ initialProductId }) {
   const [f, setF] = useState({ productId: initialProductId, type: '', from: '', to: '', page: 0 });
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
-  const { data, loading, error } = useAsync(() => stockApi.movements({ ...f, size: 30 }), [f.productId, f.type, f.from, f.to, f.page]);
+  const { data, loading, error } = useAsync(() => stockApi.movements({ ...f, size: PAGE_SIZE }), [f.productId, f.type, f.from, f.to, f.page]);
   return (
     <div className="card">
       <div className="filters">
@@ -137,7 +137,10 @@ function Inventory() {
   const toast = useToast();
   const [term, setTerm] = useState('');
   const search = useDebounce(term);
-  const { data, loading, error, reload } = useAsync(() => productsApi.search({ search, active: true, size: 200 }), [search]);
+  const [page, setPage] = useState(0);
+  useEffect(() => { setPage(0); }, [search]);
+  // les quantités comptées restent mémorisées d'une page à l'autre (indexées par produit)
+  const { data, loading, error, reload } = useAsync(() => productsApi.search({ search, active: true, page, size: PAGE_SIZE }), [search, page]);
   const [counts, setCounts] = useState({});
   const [reason, setReason] = useState('');
   const lines = Object.entries(counts).filter(([, v]) => v !== '').map(([id, v]) => ({ productId: Number(id), countedQuantity: Number(v) }));
@@ -179,6 +182,7 @@ function Inventory() {
             );
           })}</tbody>
         </table>
+        <Pagination page={data} onChange={setPage} />
       </Loader>
     </div>
   );

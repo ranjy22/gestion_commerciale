@@ -25,7 +25,7 @@ public class AuditController {
                                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
                                                  @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
                                                  @RequestParam(defaultValue = "0") int page,
-                                                 @RequestParam(defaultValue = "30") int size) {
+                                                 @RequestParam(defaultValue = "10") int size) {
         return auditService.search(userId, action, entityType, from, to, page, size);
     }
 }

@@ -4,7 +4,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAsync, useDebounce } from '../../hooks/useAsync';
 import { errorMessage } from '../../services/api';
 import { purchasesApi, suppliersApi } from '../../services/endpoints';
-import { date, money } from '../../utils/format';
+import { date, money, PAGE_SIZE } from '../../utils/format';
 import Modal from '../../components/Modal';
 import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
@@ -21,7 +21,7 @@ export default function SuppliersPage() {
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(0);
   const search = useDebounce(term);
-  const { data, loading, error, reload } = useAsync(() => suppliersApi.search({ search, page, size: 20 }), [search, page]);
+  const { data, loading, error, reload } = useAsync(() => suppliersApi.search({ search, page, size: PAGE_SIZE }), [search, page]);
   const [editing, setEditing] = useState(null);
   const [viewing, setViewing] = useState(null);
 
@@ -116,7 +116,8 @@ function Debts({ onOpen }) {
 
 function SupplierHistory({ supplier, onClose }) {
   const summary = useAsync(() => suppliersApi.summary(supplier.id), [supplier.id]);
-  const purchases = useAsync(() => purchasesApi.search({ supplierId: supplier.id, size: 50 }), [supplier.id]);
+  const [page, setPage] = useState(0);
+  const purchases = useAsync(() => purchasesApi.search({ supplierId: supplier.id, page, size: PAGE_SIZE }), [supplier.id, page]);
   return (
     <Modal title={`Fournisseur : ${supplier.name}`} size="lg" onClose={onClose}>
       {summary.data && (
@@ -137,6 +138,7 @@ function SupplierHistory({ supplier, onClose }) {
             ))}
           </tbody>
         </table>
+        <Pagination page={purchases.data} onChange={setPage} />
       </Loader>
     </Modal>
   );

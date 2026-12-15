@@ -5,7 +5,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAsync } from '../../hooks/useAsync';
 import { errorMessage } from '../../services/api';
 import { paymentsApi } from '../../services/endpoints';
-import { dateTime, firstOfMonth, label, money, today } from '../../utils/format';
+import { dateTime, firstOfMonth, label, money, today, PAGE_SIZE } from '../../utils/format';
 import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
@@ -18,7 +18,7 @@ export default function PaymentsPage() {
   const [f, setF] = useState({ direction: '', status: '', methodId: '', from: firstOfMonth(), to: today(), page: 0 });
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
   const methods = useAsync(() => paymentsApi.methods(), []);
-  const { data, loading, error, reload } = useAsync(() => paymentsApi.search({ ...f, size: 25 }),
+  const { data, loading, error, reload } = useAsync(() => paymentsApi.search({ ...f, size: PAGE_SIZE }),
     [f.direction, f.status, f.methodId, f.from, f.to, f.page]);
   const summary = useAsync(() => (isAdmin ? paymentsApi.summary({ from: f.from, to: f.to }) : Promise.resolve(null)), [isAdmin, f.from, f.to]);
   const [cancelling, setCancelling] = useState(null);

@@ -35,7 +35,7 @@ public class ProductController {
                                                 @RequestParam(required = false) Boolean active,
                                                 @RequestParam(defaultValue = "false") boolean lowStock,
                                                 @RequestParam(defaultValue = "0") int page,
-                                                @RequestParam(defaultValue = "20") int size) {
+                                                @RequestParam(defaultValue = "10") int size) {
         return productService.search(search, categoryId, active, lowStock, page, size);
     }
 

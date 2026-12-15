@@ -5,7 +5,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAsync, useDebounce } from '../../hooks/useAsync';
 import { errorMessage } from '../../services/api';
 import { categoriesApi, productsApi } from '../../services/endpoints';
-import { downloadBlob, money, qty, today } from '../../utils/format';
+import { downloadBlob, money, qty, today, PAGE_SIZE } from '../../utils/format';
 import Modal from '../../components/Modal';
 import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
@@ -25,7 +25,7 @@ export default function ProductsPage() {
   const [editing, setEditing] = useState(null);
   const categories = useAsync(() => categoriesApi.list(), []);
   const { data, loading, error, reload } = useAsync(
-    () => productsApi.search({ ...filters, search, size: 20 }),
+    () => productsApi.search({ ...filters, search, size: PAGE_SIZE }),
     [search, filters.categoryId, filters.active, filters.lowStock, filters.page],
   );
 

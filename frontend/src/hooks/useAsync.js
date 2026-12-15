@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { errorMessage } from '../services/api';
+import { PAGE_SIZE } from '../utils/format';
 
 /** Charge des données et expose { data, loading, error, reload }. */
 export function useAsync(fn, deps = []) {
@@ -16,6 +17,22 @@ export function useAsync(fn, deps = []) {
 
   useEffect(() => { reload(); }, [reload]);
   return { ...state, reload };
+}
+
+/**
+ * Pagination côté navigateur d'une liste déjà chargée en entier (catégories, utilisateurs) :
+ * renvoie les éléments de la page courante et un objet compatible avec <Pagination>.
+ */
+export function usePagedList(list, size = PAGE_SIZE) {
+  const [page, setPage] = useState(0);
+  const all = list || [];
+  const totalPages = Math.max(1, Math.ceil(all.length / size));
+  const current = Math.min(page, totalPages - 1); // la liste a pu raccourcir (suppression, filtre)
+  return {
+    items: all.slice(current * size, (current + 1) * size),
+    page: { page: current, totalPages, totalElements: all.length },
+    setPage,
+  };
 }
 
 /** Valeur « retardée » pour la recherche au clavier. */

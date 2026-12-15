@@ -1,3 +1,6 @@
+/** Nombre d'éléments affichés par page dans toutes les listes de l'application. */
+export const PAGE_SIZE = 10;
+
 const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 });
 const qf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 3 });
 

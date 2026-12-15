@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAsync, useDebounce } from '../../hooks/useAsync';
 import { invoicesApi } from '../../services/endpoints';
-import { dateTime, money } from '../../utils/format';
+import { dateTime, money, PAGE_SIZE } from '../../utils/format';
 import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
@@ -14,7 +14,7 @@ export default function InvoicesPage() {
   const [f, setF] = useState({ search: '', type: '', status: '', from: '', to: '', page: 0 });
   const search = useDebounce(f.search);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
-  const { data, loading, error, reload } = useAsync(() => invoicesApi.search({ ...f, search, size: 25 }),
+  const { data, loading, error, reload } = useAsync(() => invoicesApi.search({ ...f, search, size: PAGE_SIZE }),
     [search, f.type, f.status, f.from, f.to, f.page]);
   const [ticket, setTicket] = useState(null);
 

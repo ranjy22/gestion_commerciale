@@ -208,6 +208,15 @@ textarea { min-height: 70px; resize: vertical; }
 .tile-pack:hover:not(:disabled) { border-style: solid; }
 .tile-pack:disabled { opacity: .5; cursor: not-allowed; }
 .unit-select { display: block; margin-top: 2px; font-size: 12px; padding: 2px 4px; max-width: 100%; }
+
+/* Choix de l'affichage des produits : tuiles ou liste */
+.view-toggle { display: inline-flex; align-self: flex-end; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.view-toggle button { font: inherit; font-size: 13px; padding: 7px 12px; border: 0; background: var(--surface); color: var(--text); cursor: pointer; }
+.view-toggle button + button { border-left: 1px solid var(--border); }
+.view-toggle button.active { background: var(--primary); color: #fff; }
+.view-toggle button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+.product-list .list-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.product-list tr.in-cart-row td:first-child { box-shadow: inset 3px 0 0 var(--ok); }
 .product-tile .name { font-weight: 600; margin-bottom: 4px; }
 .product-tile .price { color: var(--primary); font-weight: 700; }
 .product-tile .stock { color: var(--muted); font-size: 12px; }

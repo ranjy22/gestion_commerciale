@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAsync, useDebounce } from '../../hooks/useAsync';
 import { purchasesApi, suppliersApi } from '../../services/endpoints';
-import { date, money, LABELS } from '../../utils/format';
+import { date, money, LABELS, PAGE_SIZE } from '../../utils/format';
 import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
@@ -14,7 +14,7 @@ export default function PurchasesPage() {
   const [f, setF] = useState({ search: '', status: '', supplierId: '', from: '', to: '', page: 0 });
   const search = useDebounce(f.search);
   const suppliers = useAsync(() => suppliersApi.search({ size: 200 }), []);
-  const { data, loading, error } = useAsync(() => purchasesApi.search({ ...f, search, size: 20 }),
+  const { data, loading, error } = useAsync(() => purchasesApi.search({ ...f, search, size: PAGE_SIZE }),
     [search, f.status, f.supplierId, f.from, f.to, f.page]);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
 

@@ -70,7 +70,7 @@ public class UserController {
     @GetMapping("/login-history")
     public PageResponse<LoginHistoryResponse> loginHistory(@RequestParam(required = false) Long userId,
                                                            @RequestParam(defaultValue = "0") int page,
-                                                           @RequestParam(defaultValue = "30") int size) {
+                                                           @RequestParam(defaultValue = "10") int size) {
         return userService.loginHistory(userId, page, size);
     }
 }

@@ -5,7 +5,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAsync, useDebounce } from '../../hooks/useAsync';
 import { errorMessage } from '../../services/api';
 import { customersApi, salesApi } from '../../services/endpoints';
-import { dateTime, money } from '../../utils/format';
+import { dateTime, money, PAGE_SIZE } from '../../utils/format';
 import Modal from '../../components/Modal';
 import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
@@ -21,7 +21,7 @@ export default function CustomersPage() {
   const [term, setTerm] = useState('');
   const [page, setPage] = useState(0);
   const search = useDebounce(term);
-  const { data, loading, error, reload } = useAsync(() => customersApi.search({ search, page, size: 20 }), [search, page]);
+  const { data, loading, error, reload } = useAsync(() => customersApi.search({ search, page, size: PAGE_SIZE }), [search, page]);
   const [editing, setEditing] = useState(null);
   const [viewing, setViewing] = useState(null);
 
@@ -119,7 +119,8 @@ function Debts({ onOpen }) {
 function CustomerHistory({ customer, onClose }) {
   const { isAdmin } = useAuth();
   const summary = useAsync(() => (isAdmin ? customersApi.summary(customer.id) : Promise.resolve(null)), [customer.id]);
-  const sales = useAsync(() => salesApi.search({ customerId: customer.id, size: 50 }), [customer.id]);
+  const [page, setPage] = useState(0);
+  const sales = useAsync(() => salesApi.search({ customerId: customer.id, page, size: PAGE_SIZE }), [customer.id, page]);
   return (
     <Modal title={`Client : ${customer.name}`} size="lg" onClose={onClose}>
       {summary.data && (
@@ -142,6 +143,7 @@ function CustomerHistory({ customer, onClose }) {
             ))}
           </tbody>
         </table>
+        <Pagination page={sales.data} onChange={setPage} />
       </Loader>
     </Modal>
   );

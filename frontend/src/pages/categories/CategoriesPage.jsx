@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useToast } from '../../contexts/ToastContext';
-import { useAsync } from '../../hooks/useAsync';
+import { useAsync, usePagedList } from '../../hooks/useAsync';
 import { errorMessage } from '../../services/api';
 import { categoriesApi } from '../../services/endpoints';
 import Modal from '../../components/Modal';
+import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
 
@@ -11,6 +12,7 @@ export default function CategoriesPage() {
   const toast = useToast();
   const { data, loading, error, reload } = useAsync(() => categoriesApi.list(), []);
   const [editing, setEditing] = useState(null);
+  const paged = usePagedList(data);
 
   const save = async () => {
     try {
@@ -37,7 +39,7 @@ export default function CategoriesPage() {
           <table>
             <thead><tr><th>Nom</th><th>Description</th><th className="num">Produits</th><th>Statut</th><th /></tr></thead>
             <tbody>
-              {data?.map((c) => (
+              {paged.items.map((c) => (
                 <tr key={c.id}>
                   <td><strong>{c.name}</strong></td>
                   <td>{c.description}</td>
@@ -51,6 +53,7 @@ export default function CategoriesPage() {
               ))}
             </tbody>
           </table>
+          <Pagination page={paged.page} onChange={paged.setPage} />
         </Loader>
       </div>
       {editing && (

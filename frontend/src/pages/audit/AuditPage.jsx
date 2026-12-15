@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAsync } from '../../hooks/useAsync';
 import { auditApi, usersApi } from '../../services/endpoints';
-import { dateTime } from '../../utils/format';
+import { dateTime, PAGE_SIZE } from '../../utils/format';
 import Loader from '../../components/Loader';
 import Pagination from '../../components/Pagination';
 
@@ -11,7 +11,7 @@ export default function AuditPage() {
   const [f, setF] = useState({ userId: '', entityType: '', from: '', to: '', page: 0 });
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
   const users = useAsync(() => usersApi.list(), []);
-  const { data, loading, error } = useAsync(() => auditApi.search({ ...f, size: 40 }), [f.userId, f.entityType, f.from, f.to, f.page]);
+  const { data, loading, error } = useAsync(() => auditApi.search({ ...f, size: PAGE_SIZE }), [f.userId, f.entityType, f.from, f.to, f.page]);
 
   return (
     <>

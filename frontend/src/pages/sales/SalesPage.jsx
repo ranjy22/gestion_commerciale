@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAsync, useDebounce } from '../../hooks/useAsync';
 import { salesApi, usersApi } from '../../services/endpoints';
-import { dateTime, label, money } from '../../utils/format';
+import { dateTime, label, money, PAGE_SIZE } from '../../utils/format';
 import Pagination from '../../components/Pagination';
 import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
@@ -18,7 +18,7 @@ export default function SalesPage() {
   });
   const search = useDebounce(f.search);
   const sellers = useAsync(() => (isAdmin ? usersApi.list() : Promise.resolve([])), [isAdmin]);
-  const { data, loading, error } = useAsync(() => salesApi.search({ ...f, search, size: 20 }),
+  const { data, loading, error } = useAsync(() => salesApi.search({ ...f, search, size: PAGE_SIZE }),
     [search, f.status, f.paymentStatus, f.sellerId, f.cancelRequested, f.from, f.to, f.page]);
   const set = (k, v) => setF((x) => ({ ...x, [k]: v, page: k === 'page' ? v : 0 }));
 
