@@ -22,9 +22,11 @@ const ADMIN_MENU = [
   ['/audit', '☰', "Journal d'activité"],
 ];
 
-/** Le vendeur prend les commandes : interface réduite à l'essentiel, sans caisse ni administration. */
+/**
+ * Le vendeur prend les commandes : interface réduite à l'essentiel, sans caisse, administration
+ * ni tableau de bord. Il arrive directement sur « Nouvelle commande ».
+ */
 const SELLER_MENU = [
-  ['/', '▦', 'Tableau de bord'],
   ['/sales/new', '＋', 'Nouvelle commande'],
   ['/sales', '☰', 'Mes commandes'],
   ['/products', '▤', 'Catalogue des produits'],

@@ -216,6 +216,18 @@ textarea { min-height: 70px; resize: vertical; }
 .view-toggle button.active { background: var(--primary); color: #fff; }
 .view-toggle button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 .product-list .list-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* « Mes commandes » du vendeur : résumé du jour, chaque chiffre filtre la liste */
+.today-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.today-chip {
+  font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+.today-chip.warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.today-chip.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.today-chip:hover { border-color: var(--primary); }
+.today-chip.active { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
+.today-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .product-list tr.in-cart-row td:first-child { box-shadow: inset 3px 0 0 var(--ok); }
 .product-tile .name { font-weight: 600; margin-bottom: 4px; }
 .product-tile .price { color: var(--primary); font-weight: 700; }

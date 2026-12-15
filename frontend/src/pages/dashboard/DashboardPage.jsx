@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useAsync } from '../../hooks/useAsync';
 import { reportsApi } from '../../services/endpoints';
@@ -8,9 +8,14 @@ import { DailyBarChart, HBarList } from '../../components/Charts';
 import Loader from '../../components/Loader';
 import Badge from '../../components/Badge';
 
+/**
+ * Tableau de bord réservé à l'administrateur. Le vendeur, dont le travail est la prise de
+ * commandes, arrive directement sur « Nouvelle commande » ; le suivi de ses commandes du jour
+ * est affiché en tête de « Mes commandes ».
+ */
 export default function DashboardPage() {
   const { isAdmin } = useAuth();
-  return isAdmin ? <AdminDashboard /> : <SellerDashboard />;
+  return isAdmin ? <AdminDashboard /> : <Navigate to="/sales/new" replace />;
 }
 
 function Stat({ label, value, sub, to }) {
@@ -112,56 +117,19 @@ function AdminDashboard() {
   );
 }
 
-/** Tableau de bord du vendeur : ses commandes uniquement, actualisé automatiquement. */
-function SellerDashboard() {
-  const { user } = useAuth();
-  const { data: d, loading, error, reload } = useAsync(() => reportsApi.sellerDashboard(), []);
-  useEffect(() => {
-    const t = setInterval(reload, 15000); // les statuts « Payée » apparaissent sans recharger la page
-    return () => clearInterval(t);
-  }, [reload]);
-  return (
-    <>
-      <div className="page-header">
-        <h1>Bonjour {user.fullName}</h1>
-        <Link className="btn btn-success btn-lg" to="/sales/new">＋ Nouvelle commande</Link>
-      </div>
-      <Loader loading={loading && !d} error={error}>
-        {d && (
-          <>
-            <div className="grid grid-4">
-              <Stat label="Commandes aujourd'hui" value={d.todayOrders} to="/sales" />
-              <Stat label="En attente de paiement" value={d.pendingOrders} to="/sales?status=EN_ATTENTE" />
-              <Stat label="Payées aujourd'hui" value={d.paidToday} sub={money(d.paidTodayAmount)} to="/sales?status=PAYEE" />
-              <Stat label="Annulées aujourd'hui" value={d.cancelledToday} to="/sales?status=ANNULEE" />
-            </div>
-            {d.draftOrders > 0 && (
-              <div className="alert alert-warn mt">
-                {d.draftOrders} ancienne(s) commande(s) en brouillon, non transmise(s) à la caisse :{' '}
-                <Link to="/sales?status=BROUILLON">les voir</Link>
-              </div>
-            )}
-            <div className="mt"><RecentSales sales={d.recentSales} title="Dernières commandes" compact /></div>
-          </>
-        )}
-      </Loader>
-    </>
-  );
-}
-
-function RecentSales({ sales, title = 'Dernières ventes', compact }) {
+function RecentSales({ sales, title = 'Dernières ventes' }) {
   return (
     <div className="card">
       <h2>{title}</h2>
       {sales.length === 0 ? <div className="empty">Aucune commande</div> : (
         <table>
-          <thead><tr><th>Référence</th><th>Date</th>{!compact && <th>Client</th>}<th className="num">Montant</th><th>Statut</th></tr></thead>
+          <thead><tr><th>Référence</th><th>Date</th><th>Client</th><th className="num">Montant</th><th>Statut</th></tr></thead>
           <tbody>
             {sales.map((s) => (
               <tr key={s.id}>
                 <td><Link to={`/sales/${s.id}`}>{s.reference}</Link></td>
                 <td>{dateTime(s.saleDate)}</td>
-                {!compact && <td>{s.customerName || <span className="muted">Client comptant</span>}</td>}
+                <td>{s.customerName || <span className="muted">Client comptant</span>}</td>
                 <td className="num">{money(s.totalAmount)}</td>
                 <td><Badge value={s.status} />{s.status === 'PAYEE' && s.paymentStatus !== 'PAYEE' && <> <Badge value={s.paymentStatus} /></>}</td>
               </tr>
