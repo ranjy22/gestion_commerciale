@@ -360,3 +360,21 @@ textarea { min-height: 70px; resize: vertical; }
 .product-tile .price-row { justify-content: space-between; }
 .product-tile .price-row strong { color: var(--primary); }
 .product-tile .price-hint { text-align: left; }
+
+/* Caisse : client à appeler au comptoir */
+.call-customer { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 10px 0;
+  padding: 12px 14px; border-radius: 8px; background: var(--primary-soft); border-left: 4px solid var(--primary); }
+.call-customer .call-label { font-size: 13px; color: var(--primary); font-weight: 600; flex-basis: 100%; }
+.call-customer .call-name { font-size: 22px; color: var(--text); }
+.call-customer .call-phone { font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+.call-customer.compact { margin: 6px 0; padding: 6px 10px; }
+.call-customer.compact .call-label { flex-basis: auto; font-size: 15px; }
+.call-customer.compact .call-name { font-size: 17px; }
+.call-customer.compact .call-phone { font-size: 14px; }
+.call-customer.anonymous { background: #f6f7f9; border-left-color: var(--border); }
+.call-customer.anonymous .call-name { font-size: 15px; color: var(--muted); }
+.call-customer.anonymous.compact .call-name { font-size: 14px; }
+
+/* Impression du ticket : confirmation de sortie papier */
+.alert-ok { background: var(--ok-soft); color: var(--ok); }
+.print-check small { display: block; margin-top: 6px; opacity: .85; }

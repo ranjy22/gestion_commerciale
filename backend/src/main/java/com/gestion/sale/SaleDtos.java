@@ -63,7 +63,8 @@ public final class SaleDtos {
     }
 
     public record SaleResponse(Long id, String reference, LocalDateTime saleDate, String status,
-                               String paymentStatus, Long customerId, String customerName, Long sellerId,
+                               String paymentStatus, Long customerId, String customerName, String customerPhone,
+                               Long sellerId,
                                String sellerName, Long cashierId, String cashierName, LocalDateTime submittedAt,
                                LocalDateTime takenAt, LocalDateTime paidAt, boolean stockReserved,
                                LocalDateTime reservationExpiresAt, BigDecimal subtotal, BigDecimal discountAmount,
@@ -72,7 +73,8 @@ public final class SaleDtos {
         public static SaleResponse from(Sale s) {
             return new SaleResponse(s.getId(), s.getReference(), s.getSaleDate(), s.getStatus().name(),
                     s.getPaymentStatus().name(), s.getCustomer() != null ? s.getCustomer().getId() : null,
-                    s.getCustomer() != null ? s.getCustomer().getName() : null, s.getSeller().getId(),
+                    s.getCustomer() != null ? s.getCustomer().getName() : null,
+                    s.getCustomer() != null ? s.getCustomer().getPhone() : null, s.getSeller().getId(),
                     s.getSeller().getFullName(), s.getCashier() != null ? s.getCashier().getId() : null,
                     s.getCashier() != null ? s.getCashier().getFullName() : null, s.getSubmittedAt(),
                     s.getTakenAt(), s.getPaidAt(), s.isStockReserved(), s.getReservationExpiresAt(),

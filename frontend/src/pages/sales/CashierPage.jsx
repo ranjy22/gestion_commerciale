@@ -18,6 +18,26 @@ const round2 = (n) => Math.round(n * 100) / 100;
  * prise en charge (verrou anti double encaissement côté serveur, utile si plusieurs administrateurs
  * encaissent en même temps), encaissement et impression du ticket.
  */
+/**
+ * Qui appeler au comptoir : nom et téléphone du client en évidence.
+ * Sans client (vente comptant anonyme), la caisse appelle la référence de la commande.
+ */
+function CallCustomer({ name, phone, reference, compact = false }) {
+  return (
+    <div className={`call-customer ${compact ? 'compact' : ''} ${name ? '' : 'anonymous'}`}>
+      <span className="call-label">{compact ? '👤' : '📣 Client à appeler'}</span>
+      {name ? (
+        <>
+          <strong className="call-name">{name}</strong>
+          {phone && <span className="call-phone">☎ {phone}</span>}
+        </>
+      ) : (
+        <span className="call-name">Client comptant : appeler la commande <strong>{reference}</strong></span>
+      )}
+    </div>
+  );
+}
+
 export default function CashierPage() {
   const { user, isAdmin } = useAuth();
   const toast = useToast();
@@ -89,9 +109,9 @@ export default function CashierPage() {
                     <span className="spacer" />
                     <strong className="queue-total">{money(o.totalAmount)}</strong>
                   </div>
+                  <CallCustomer name={o.customerName} phone={o.customerPhone} reference={o.reference} compact />
                   <div className="muted">
                     Vendeur : {o.sellerName} · {dateTime(o.submittedAt)} · {o.itemsCount} article(s)
-                    {o.customerName && <> · Client : {o.customerName}</>}
                   </div>
                   {lockedByOther && <div className="muted">🔒 Pris en charge par {o.cashierName}</div>}
                   <div className="flex mt-sm">
@@ -134,7 +154,7 @@ function Checkout({ detail, onDone, onClose }) {
   const [amount, setAmount] = useState(total);
   const [received, setReceived] = useState('');
   const [transactionRef, setTransactionRef] = useState('');
-  const [customer, setCustomer] = useState(s.customerId ? { id: s.customerId, name: s.customerName } : null);
+  const [customer, setCustomer] = useState(s.customerId ? { id: s.customerId, name: s.customerName, phone: s.customerPhone } : null);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState(null);
 
@@ -178,6 +198,7 @@ function Checkout({ detail, onDone, onClose }) {
         <h2 style={{ margin: 0 }}>Commande {s.reference}</h2>
         <Badge value={s.status} />
       </div>
+      <CallCustomer name={customer?.name} phone={customer?.phone} reference={s.reference} />
       <p className="muted">Vendeur : <strong>{s.sellerName}</strong> · transmise le {dateTime(s.submittedAt)}</p>
       {detail.notes && <div className="alert alert-info">Note du vendeur : {detail.notes}</div>}
 
@@ -238,7 +259,7 @@ function Checkout({ detail, onDone, onClose }) {
         </div>
       )}
 
-      <div className="flex mt">
+      <div className="flex mt" style={{ flexWrap: 'wrap' }}>
         <button className="btn btn-secondary" disabled={busy} onClick={() => salesApi.release(s.id).then(onClose).catch((e) => toast(errorMessage(e), 'error'))}>
           Remettre en attente
         </button>

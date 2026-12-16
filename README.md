@@ -119,7 +119,8 @@ npm run build      # version de production dans frontend/dist
 - La largeur du papier (**58 mm** ou **80 mm**), l'en-tête, le pied de ticket et les informations légales (NIF, STAT, RCS) se règlent dans **Paramètres**, avec un aperçu en direct.
 - La longueur de la page est calculée selon le contenu : le ticket sort sur une seule bande continue.
 - Le ticket comporte : informations de l'entreprise, numéro de facture, date, référence de commande, vendeur, client, produits, quantités, prix, remises, montant total, mode de paiement, montant donné, monnaie rendue et reste à payer. L'administrateur qui a encaissé n'y figure pas.
-- Dès la deuxième impression, la mention **DUPLICATA** apparaît. Chaque impression est enregistrée dans le journal d'activité.
+- Après chaque impression, le caissier confirme que le ticket est bien sorti. Si l'impression a échoué ou a été annulée, « Non, réimprimer » relance le même ticket sans le transformer en duplicata. Fermer la fenêtre sans répondre vaut confirmation. À la caisse, « Oui » ferme aussi la fenêtre pour passer au client suivant.
+- Une fois l'original confirmé, toute nouvelle impression porte la mention **DUPLICATA**. Chaque impression confirmée est enregistrée dans le journal d'activité.
 - Une vente annulée produit un **avoir** (`AV-…`), lui aussi imprimable. Chaque paiement dispose de son **reçu** sur ticket.
 
 ---
